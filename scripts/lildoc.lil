@@ -297,7 +297,7 @@ on markdown text do
         i:i+1
         cc:cc,list tag["li" list atag[("#%s" format headers[i].attr.id) headers[i].children]]
       end
-      c:c,list tag["li" list atag[("#%s" format h.attr.id) h.children,if ()~cc () else list tag["ul" cc] end]]
+      c:c,list tag["li" (list atag[("#%s" format h.attr.id) h.children]),if ()~cc () else list tag["ul" cc] end]
       i:i+1
     end
     r[toc].children:c
