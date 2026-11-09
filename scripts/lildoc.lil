@@ -19,7 +19,7 @@ li{margin:1em 0;}
 table{margin:0 .5em;border-collapse:collapse;border:1px solid #aaa;}
 td{padding:5px;}th{padding:10px;border-bottom:1px solid #aaa;background-color:Gainsboro;}
 td,th:not(:first-child){border-left:1px solid #aaa;}
-figure{display:block;text-align:center;}
+img{display:block;margin: 1em auto;}
 .TOC li{margin:0;}
 
 pre.lil{background:#272822;color:#f8f8f2;padding:.5em;border:1px;}
@@ -128,9 +128,10 @@ on tag key children do
   r.children:children
 end
 
-on imagetag id do
-  r:tag["image" ()]
-  r.attr.src:id
+on imagetag src alt do
+  r:tag["img" ()]
+  r.attr.src:src
+  r.attr.alt:alt
 end
 
 on atag id label do
@@ -159,10 +160,7 @@ on markdown_inline text do
       atag[tok[1] list tok[0]]
     elseif last tok:"![%s](%s)%n" parse head
       if 4<last tok
-        tag["figure"
-          (list imagetag[tok[1]]),
-          (list tag["figcaption" list tok[0]])
-        ]
+        imagetag[tok[1] tok[0]]
       else
         "!"
       end
