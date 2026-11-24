@@ -62,7 +62,7 @@ typedef struct {
 	int pending_view, next_view, overshoot;
 	int pending_loop;
 	int pending_quit;
-	lv* target_hot;
+	lv* target_hot, *request_hot;
 	lv* target_click;    pair arg_click;
 	lv* target_drag;     pair arg_drag, lastdrag;
 	lv* target_release;  pair arg_release;
@@ -518,7 +518,10 @@ int widget_button(lv*target,button x,int value){
 	int sh=0,shh=0;if(!l&&uimode==mode_interact&&!wid.fv&&!ev.shift&&x.show!=show_none&&x.shortcut){
 		if(keyup[(int)x.shortcut]){shh=1;}else if(keydown[(int)x.shortcut]){sh=1;}
 	}
-	int a=!l&&dover(b)&&over(b), cs=(sel&&ev.action), cl=cs||sh||((ev.md||ev.drag)&&a), cr=cs||shh|(ev.mu&&a), so=x.pattern>=2&&x.pattern<=27;
+	int a=!l&&dover(b)&&over(b), cs=(sel&&ev.action), cr=cs||shh||(ev.mu&&a), so=x.pattern>=2&&x.pattern<=27;
+	int cl=cs||sh||((ev.md||ev.drag)&&a&&(target?target==msg.target_hot:1));
+	if(ev.md&&a&&target)msg.request_hot=target;
+
 	if(!l&&over(b)&&!ev.drag&&x.show!=show_none)uicursor=cursor_point;
 	if(x.show==show_none)return 0; rect ar=inset(b,2);
 	if(x.style==button_round){
@@ -548,7 +551,7 @@ int widget_button(lv*target,button x,int value){
 		draw_text_align(inset(b,3),x.text,x.font,fcol,align_center,!so?0: fcol==1?32:1);
 		if(cl&&x.show!=show_transparent)draw_invert(pal,ar);
 	}
-	if(target&&cr)msg.target_click=target;
+	if(target&&cr&&(target==msg.target_hot||(ev.mu&&ev.md)))msg.target_click=target;
 	if(!x.locked&&in_widgets())wid.count++;
 	return cr;
 }
@@ -624,7 +627,7 @@ void widget_canvas(lv*target,canvas x,lv*image){
 		else if(ev.drag   &&sel)msg.target_drag   =target,msg.arg_drag   =(pair){ev.dpos.x-ob.prev.x,ev.dpos.y-ob.prev.y};
 	}else{
 		pair p={(ev.pos.x-b.x)/x.scale,(ev.pos.y-b.y)/x.scale}; int dp=!pair_same(p,msg.lastdrag), im=over(b), ih=msg.target_hot==target;
-		if     (ev.md  &&    im    )msg.target_click  =target,msg.arg_click  =p,msg.lastdrag=p;
+		if     (ev.md  &&    im    )msg.target_click  =target,msg.arg_click  =p,msg.lastdrag=p,msg.request_hot=target;
 		else if(ev.mu  &&ih        )msg.target_release=target,msg.arg_release=p;
 		else if(ev.drag&&ih&&im&&dp)msg.target_drag   =target,msg.arg_drag   =p,msg.lastdrag=p;
 	}
@@ -989,18 +992,23 @@ void field_keys(int code,int shift){
 void widget_contraption(lv*x);// forward def
 void handle_widgets_rec(lv*x,pair offset){
 	EACH(z,x){
-		lv*w=x->lv[z];
+		lv*w=x->lv[z];widget wp=unpack_widget(w);wp.size=rect_add(wp.size,offset);
+		lv*p=ifield(w,"parent");rect csz=wp.size;if(contraption_is(p))csz=box_intersect(csz,unpack_widget(p).size);
+		if(over(csz)&&wp.show!=show_none){ // cancel cursors, picking, and events for widgets that are covered by another widget
+			uicursor=cursor_default;if(ev.md)msg.request_hot=NULL;
+			if(button_is(msg.target_click)&&msg.target_hot!=msg.target_click)msg.target_click=NULL;
+		}
 		if(button_is(w)){
-			int v=lb(ifield(w,"value")); button p=unpack_button(w);p.size=rect_add(p.size,offset);
+			int v=lb(ifield(w,"value")); button p=unpack_button(w);p.size=wp.size;
 			if(widget_button(w,p,v)&&p.style==button_check)iwrite(w,lmistr("value"),lmn(!v)),mark_dirty();
 		}
-		if(slider_is(w)){slider p=unpack_slider(w);p.size=rect_add(p.size,offset),widget_slider(w,p);}
-		if(canvas_is(w)){lv* v=container_image(w,0);canvas p=unpack_canvas(w);p.size=rect_add(p.size,offset);widget_canvas(w,p,v);}
-		if(grid_is(w)){grid_val v={0};grid p=unpack_grid(w,&v);p.size=rect_add(p.size,offset);widget_grid(w,p,&v);if(wid.gt==w)wid.gv_slot=v,wid.gv=&wid.gv_slot;}
+		if(slider_is(w)){slider p=unpack_slider(w);p.size=wp.size,widget_slider(w,p);}
+		if(canvas_is(w)){lv* v=container_image(w,0);canvas p=unpack_canvas(w);p.size=wp.size;widget_canvas(w,p,v);}
+		if(grid_is(w)){grid_val v={0};grid p=unpack_grid(w,&v);p.size=wp.size;widget_grid(w,p,&v);if(wid.gt==w)wid.gv_slot=v,wid.gv=&wid.gv_slot;}
 		if(field_is(w)){
 			if(wid.ft==w){widget_field(w,wid.f,wid.fv);}
 			else{
-				field_val v={0};field p=unpack_field(w,&v);p.size=rect_add(p.size,offset);widget_field(w,p,&v);
+				field_val v={0};field p=unpack_field(w,&v);p.size=wp.size;widget_field(w,p,&v);
 				if(wid.ft==w)wid.fv_slot=v,wid.fv=&wid.fv_slot;
 			}
 		}
@@ -1015,9 +1023,11 @@ void widget_contraption(lv*x){
 	handle_widgets_rec(ivalue(x,"widgets"),(pair){b.x,b.y});frame.clip=oc;
 }
 void handle_widgets(lv*x,pair offset){
+	msg.request_hot=NULL;
 	handle_widgets_rec(x,offset);
-	if(canvas_is(msg.target_click)&&ev.md){msg.target_hot=msg.target_click;}
+	if(msg.request_hot)msg.target_hot=msg.request_hot;
 	if(ev.mu)msg.target_hot=NULL;
+	msg.request_hot=NULL;
 }
 
 int  ui_button  (rect r,char*label,int enable          ){return widget_button(NULL,(button){label,r,FONT_MENU,32,button_round,show_solid,!enable,0},0);}

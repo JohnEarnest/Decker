@@ -514,7 +514,7 @@ keycaps_force_enter=_=>{kc.shift=0,kc.lock=0,kc.alt=0,kc.comb=0,kc.on=1,ev.mu=ev
 keycaps_enter=_=>{if(!enable_touch||kc.on)return;keycaps_force_enter()}
 
 let msg={ // interpreter event messages
-	pending_halt:0,pending_view:0,pending_loop:0,next_view:0,overshoot:0,target_hot:null,
+	pending_halt:0,pending_view:0,pending_loop:0,next_view:0,overshoot:0,target_hot:null,request_hot:null,
 	target_click:null,target_drag:null,target_release:null,target_order:null,target_run:null,target_link:null,target_ccell:null,target_change:null,target_navigate:null,
 	arg_click:rect(),arg_drag:rect(),lastdrag:rect(),arg_release:rect(),arg_order:null,arg_run:null,arg_link:null,arg_ccell:null,arg_change:null,arg_navigate:null,
 }
@@ -658,7 +658,9 @@ widget_button=(target,x,value,func)=>{
 	const inv=x.show=='invert', fcol=l?13:inv?x.pattern:1, bcol=inv?1:x.pattern, scol=inv?x.pattern:1
 	const sel=!l&&x.show!='none'&&x.style!='invisible'&&wid.active==wid.count
 	let sh=0,shh=0;if(!l&&uimode=='interact'&&!wid.fv&&!ev.shift&&x.show!='none'&&x.shortcut){if(keyup[x.shortcut]){shh=1}else if(keydown[x.shortcut]){sh=1}}
-	const a=!l&&dover(b)&&over(b), cs=sel&&!func&&ev.action, cl=cs||sh||((ev.md||ev.drag)&&a), cr=cs||shh|(ev.mu&&a), so=x.pattern>=2&&x.pattern<=27
+	const a=!l&&dover(b)&&over(b), cs=sel&&!func&&ev.action, cr=cs||shh|(ev.mu&&a), so=x.pattern>=2&&x.pattern<=27
+	const cl=cs||sh||((ev.md||ev.drag)&&a&&(target?target==msg.target_hot:1))
+	if(ev.md&&a&&target)msg.request_hot=target
 	if(func&&a){ev.callback=func,ev.callback_rect=rcopy(b)}
 	if(!l&&over(b)&&!ev.drag&&x.show!='none')uicursor=cursor.point
 	if(x.show=='none')return 0; let ar=inset(b,2)
@@ -683,7 +685,7 @@ widget_button=(target,x,value,func)=>{
 		if(cl)draw_rect(to,fcol);draw_text_fit(to,x.text,font,cl?bcol:fcol);if(sel)draw_box(rect(to.x-2,to.y-1,to.w+2,to.h+2),0,13)
 	}
 	if(x.style=='invisible'){draw_text_align(inset(b,3),x.text,font,fcol,ALIGN.center,!so?0: fcol==1?32:1);if(cl&&x.show!='transparent')draw_invert(pal,ar)}
-	if(target&&cr)msg.target_click=target
+	if(target&&cr&&(target==msg.target_hot||(ev.mu&&ev.md)))msg.target_click=target
 	if(!x.locked&&in_widgets())wid.count++
 	return cr
 }
@@ -762,7 +764,7 @@ widget_canvas=(target,x,image)=>{
 		else if(ev.drag   &&sel)msg.target_drag   =target,msg.arg_drag   =rsub(ev.dpos,ob.prev)
 	}else{
 		const p=rint(rect((ev.pos.x-b.x)/x.scale,(ev.pos.y-b.y)/x.scale)), dp=p.x!=msg.lastdrag.x||p.y!=msg.lastdrag.y, im=over(b), ih=msg.target_hot==target
-		if     (ev.md  &&    im    )msg.target_click  =target,msg.arg_click  =p,msg.lastdrag=p
+		if     (ev.md  &&    im    )msg.target_click  =target,msg.arg_click  =p,msg.lastdrag=p,msg.request_hot=target
 		else if(ev.mu  &&ih        )msg.target_release=target,msg.arg_release=p
 		else if(ev.drag&&ih&&im&&dp)msg.target_drag   =target,msg.arg_drag   =p,msg.lastdrag=p
 	}
@@ -1129,24 +1131,32 @@ widget_attributes=b=>{
 }
 handle_widgets_rec=(x,offset)=>{
 	x.v.map(w=>{
+		const wp=unpack_widget(w);wp.size=radd(wp.size,offset)
+		const p=ifield(w,'parent');let csz=wp.size;if(contraption_is(p))csz=rclip(csz,unpack_widget(p).size)
+		if(over(csz)&&wp.show!='none'){ // cancel cursors, picking, and events for widgets that are covered by another widget
+			uicursor=0;if(ev.md)msg.request_hot=null
+			if(button_is(msg.target_click)&&msg.target_hot!=msg.target_click)msg.target_click=null
+		}
 		if(button_is(w)){
-			const v=lb(ifield(w,'value')), p=unpack_button(w);p.size=radd(p.size,offset)
+			const v=lb(ifield(w,'value')), p=unpack_button(w);p.size=wp.size
 			if(widget_button(w,p,v)&&p.style=='check')iwrite(w,lms('value'),lmn(!v)),mark_dirty()
 		}
-		if(slider_is(w)){const p=unpack_slider(w);p.size=radd(p.size,offset);widget_slider(w,p)}
-		if(canvas_is(w)){const p=unpack_canvas(w);p.size=radd(p.size,offset);widget_canvas(w,p,container_image(w,0))}
-		if(grid_is  (w)){const p=unpack_grid(w),v=unpack_grid_value(w);p.size=radd(p.size,offset);widget_grid(w,p,v);if(wid.gt==w)wid.gv=v}
+		if(slider_is(w)){const p=unpack_slider(w);p.size=wp.size;widget_slider(w,p)}
+		if(canvas_is(w)){const p=unpack_canvas(w);p.size=wp.size;widget_canvas(w,p,container_image(w,0))}
+		if(grid_is  (w)){const p=unpack_grid(w),v=unpack_grid_value(w);p.size=wp.size;widget_grid(w,p,v);if(wid.gt==w)wid.gv=v}
 		if(field_is(w)){
 			if(wid.ft==w){widget_field(w,wid.f,wid.fv)}
-			else{const p=unpack_field(w),v=unpack_field_value(w);p.size=radd(p.size,offset);widget_field(w,p,v);if(wid.ft==w)wid.fv=v}
+			else{const p=unpack_field(w),v=unpack_field_value(w);p.size=wp.size;widget_field(w,p,v);if(wid.ft==w)wid.fv=v}
 		}
 		if(contraption_is(w))widget_contraption(w)
 	})
 }
 handle_widgets=(x,offset)=>{
+	msg.request_hot=null
 	handle_widgets_rec(x,offset)
-	if(canvas_is(msg.target_click)&&ev.md)msg.target_hot=msg.target_click
+	if(msg.request_hot)msg.target_hot=msg.request_hot
 	if(ev.mu)msg.target_hot=null
+	msg.request_hot=null
 }
 
 ui_button  =(r,label,    enable,func )=>widget_button(null,{text:label,size:r,font:FONT_MENU,pattern:32,style:'round',show:             'solid',locked:!enable},0,func)
