@@ -654,16 +654,17 @@ scrollbar=(r,n,line,page,scroll,visible,inverted)=>{
 }
 
 widget_button=(target,x,value,func)=>{
+	if(x.show=='none')return 0;
 	const l=x.locked||!in_layer(), pal=deck.patterns.pal.pix, font=x.font||FONT_MENU;let b=x.size
 	const inv=x.show=='invert', fcol=l?13:inv?x.pattern:1, bcol=inv?1:x.pattern, scol=inv?x.pattern:1
-	const sel=!l&&x.show!='none'&&x.style!='invisible'&&wid.active==wid.count
-	let sh=0,shh=0;if(!l&&uimode=='interact'&&!wid.fv&&!ev.shift&&x.show!='none'&&x.shortcut){if(keyup[x.shortcut]){shh=1}else if(keydown[x.shortcut]){sh=1}}
+	const sel=!l&&x.style!='invisible'&&wid.active==wid.count
+	let sh=0,shh=0;if(!l&&uimode=='interact'&&!wid.fv&&!ev.shift&&x.shortcut){if(keyup[x.shortcut]){shh=1}else if(keydown[x.shortcut]){sh=1}}
 	const a=!l&&dover(b)&&over(b), cs=sel&&!func&&ev.action, cr=cs||shh|(ev.mu&&a), so=x.pattern>=2&&x.pattern<=27
 	const cl=cs||sh||((ev.md||ev.drag)&&a&&(target?target==msg.target_hot:1))
 	if(ev.md&&a&&target)msg.request_hot=target
 	if(func&&a){ev.callback=func,ev.callback_rect=rcopy(b)}
-	if(!l&&over(b)&&!ev.drag&&x.show!='none')uicursor=cursor.point
-	if(x.show=='none')return 0; let ar=inset(b,2)
+	if(!l&&over(b)&&!ev.drag)uicursor=cursor.point
+	let ar=inset(b,2)
 	if(x.style=='round'){
 		draw_boxr(b,fcol,bcol,x.show!='transparent')
 		if(cl)draw_rect(ar,fcol)
@@ -963,8 +964,9 @@ widget_field=(target,x,value)=>{
 	const layout=layout_richtext(deck,value.table,fnt,x.align,bi.w), last=layout_last(layout,fnt), eol=last.char!='\n'?0: last.pos.h
 	const sbar=scrollbar(b,max(0,(last.pos.y+last.pos.h+eol)-bi.h),10,bi.h,value.scroll,x.scrollbar,x.show=='invert');value.scroll=sbar.scroll
 	let sel=!x.locked&&!l&&wid.active==wid.count
+	if(ev.md&&!l&&dover(b)&&target)msg.request_hot=target
 	// find active link (if any)
-	let alink=null;if(x.locked&&!sel&&in_layer()&&x.locked&&(ev.md||ev.drag))for(let z=0;z<layout.layout.length;z++){
+	let alink=null;if(x.locked&&!sel&&in_layer()&&x.locked&&(ev.md||ev.drag)&&(target?msg.target_hot==target:1))for(let z=0;z<layout.layout.length;z++){
 		const g=layout.layout[z], pos=rcopy(g.pos);if(pos.w<1)continue // skip squashed spaces/newlines
 		pos.y-=value.scroll;if(pos.y+pos.h<0||pos.y>bi.y+bi.h)continue; pos.x+=bi.x, pos.y+=bi.y // coarse clip
 		if(lis(g.arg)&&count(g.arg)&&dover(pos)&&over(pos)){alink=g.arg;break}
@@ -1136,6 +1138,7 @@ handle_widgets_rec=(x,offset)=>{
 		if(over(csz)&&wp.show!='none'){ // cancel cursors, picking, and events for widgets that are covered by another widget
 			uicursor=0;if(ev.md)msg.request_hot=null
 			if(button_is(msg.target_click)&&msg.target_hot!=msg.target_click)msg.target_click=null
+			if(field_is (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =null
 		}
 		if(button_is(w)){
 			const v=lb(ifield(w,'value')), p=unpack_button(w);p.size=wp.size

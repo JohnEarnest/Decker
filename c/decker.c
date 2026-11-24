@@ -512,18 +512,18 @@ rect scrollbar(rect r,int n,int line,int page,int*scroll,int visible,int inverte
 	return rr;
 }
 int widget_button(lv*target,button x,int value){
+	if(x.show==show_none)return 0;
 	int l=x.locked||!in_layer(); if(!x.font)x.font=FONT_MENU; rect b=x.size; char*pal=patterns_pal(ifield(deck,"patterns"));
 	int inv=x.show==show_invert, fcol=l?13:inv?x.pattern:1, bcol=inv?1:x.pattern, scol=inv?x.pattern:1;
-	int sel=!l&&x.show!=show_none&&x.style!=button_invisible&&wid.active==wid.count;
-	int sh=0,shh=0;if(!l&&uimode==mode_interact&&!wid.fv&&!ev.shift&&x.show!=show_none&&x.shortcut){
+	int sel=!l&&x.style!=button_invisible&&wid.active==wid.count;
+	int sh=0,shh=0;if(!l&&uimode==mode_interact&&!wid.fv&&!ev.shift&&x.shortcut){
 		if(keyup[(int)x.shortcut]){shh=1;}else if(keydown[(int)x.shortcut]){sh=1;}
 	}
 	int a=!l&&dover(b)&&over(b), cs=(sel&&ev.action), cr=cs||shh||(ev.mu&&a), so=x.pattern>=2&&x.pattern<=27;
 	int cl=cs||sh||((ev.md||ev.drag)&&a&&(target?target==msg.target_hot:1));
 	if(ev.md&&a&&target)msg.request_hot=target;
-
-	if(!l&&over(b)&&!ev.drag&&x.show!=show_none)uicursor=cursor_point;
-	if(x.show==show_none)return 0; rect ar=inset(b,2);
+	if(!l&&over(b)&&!ev.drag)uicursor=cursor_point;
+	rect ar=inset(b,2);
 	if(x.style==button_round){
 		draw_boxr(b,fcol,bcol,x.show!=show_transparent);
 		if(cl)draw_rect(ar,fcol);
@@ -832,8 +832,10 @@ void widget_field(lv*target,field x,field_val*value){
 	glyph_box last=layout_last(fnt);int eol=last.c!='\n'?0: last.pos.h;
 	scrollbar(b,MAX(0,(last.pos.y+last.pos.h+eol)-bi.h),10,bi.h,&value->scroll,x.scrollbar,x.show==show_invert);
 	int sel=!x.locked&&!l&&wid.active==wid.count;
+	if(ev.md&&!l&&dover(b)&&target)msg.request_hot=target;
+
 	// find active link (if any)
-	lv*alink=NULL;if(x.locked&&!sel&&in_layer()&&x.locked&&(ev.md||ev.drag))for(int z=0;z<layout_count;z++){
+	lv*alink=NULL;if(x.locked&&!sel&&in_layer()&&x.locked&&(ev.md||ev.drag)&&(target?msg.target_hot==target:1))for(int z=0;z<layout_count;z++){
 		glyph_box g=layout[z] ;if(g.pos.w<1)continue; // skip squashed spaces/newlines
 		g.pos.y-=value->scroll;if(g.pos.y+g.pos.h<0||g.pos.y>bi.y+bi.h)continue; g.pos.x+=bi.x, g.pos.y+=bi.y; // coarse clip
 		if(lis(g.arg)&&g.arg->c&&dover(g.pos)&&over(g.pos)){alink=g.arg;break;}
@@ -997,6 +999,7 @@ void handle_widgets_rec(lv*x,pair offset){
 		if(over(csz)&&wp.show!=show_none){ // cancel cursors, picking, and events for widgets that are covered by another widget
 			uicursor=cursor_default;if(ev.md)msg.request_hot=NULL;
 			if(button_is(msg.target_click)&&msg.target_hot!=msg.target_click)msg.target_click=NULL;
+			if(field_is (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =NULL;
 		}
 		if(button_is(w)){
 			int v=lb(ifield(w,"value")); button p=unpack_button(w);p.size=wp.size;
