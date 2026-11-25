@@ -650,7 +650,7 @@ int widget_grid(lv*target,grid x,grid_val*value){
 
 	int nc=MIN(256,value->table->c), rh=font_h(fnt)+(x.lines?5:3), fcol=!in_layer()?13:x.show==show_invert?32:1, bcol=x.show==show_invert?1:32;
 	int fk=strlen(x.format); rect b=x.size;
-	int sel=in_layer()&&x.show!=show_none&&wid.active==wid.count;
+	int sel=in_layer()&&wid.active==wid.count;
 	if(in_layer()&&dover(b)&&(ev.md||ev.mu||ev.drag)){if(!sel&&wid.gv)grid_exit(); wid.active=wid.count,sel=1;}
 	if(sel&&in_layer()&&!over(b)&&ev.md){sel=0;wid.active=-1;grid_exit();}
 	if(sel){if(wid.fv)field_exit();wid.ingrid=1,wid.g=x,wid.gv=value,wid.gt=target;}
@@ -660,6 +660,7 @@ int widget_grid(lv*target,grid x,grid_val*value){
 	draw_box(x.lines?b:(rect){b.x,bb.y,b.w,b.h-(bb.y-b.y)},0,sel?13:fcol);
 	char*pal=patterns_pal(ifield(deck,"patterns"));
 	if(x.lines)draw_rect(bh,fcol);if(nc<=0)draw_textc(inset(bb,1),"(no data)",hfnt,fcol);
+	if(ev.md&&in_layer()&&dover(b)&&target)msg.request_hot=target;
 
 	int cw[256];for(int z=0;z<nc;z++)cw[z]=z>=x.widths[0]?-1:x.widths[1+z];
 	if(_bg!=-1)cw[_bg]=0;if(_fg!=-1)cw[_fg]=0;if(_hideby!=-1)cw[_hideby]=0;
@@ -692,7 +693,7 @@ int widget_grid(lv*target,grid x,grid_val*value){
 		if(hs.w<=0)continue; // suppressed column
 		if(x.headers){
 			int oa=target&&in_layer()&&over(hs)&&((ev.drag||ev.mu)?dover(hs):1)&&!wid.col_drag;
-			int dp=oa&&(ev.md||ev.drag);if(dp)draw_rect(hs,x.lines?bcol:fcol);
+			int dp=oa&&(ev.md||ev.drag)&&(target?target==msg.target_hot:1);if(dp)draw_rect(hs,x.lines?bcol:fcol);
 			draw_textc(hs,value->table->kv[z]->sv,hfnt,x.lines^dp?bcol:fcol);
 			if(oa&&!ev.drag)uicursor=cursor_point;
 			if(oa&&ev.mu){msg.target_order=target,msg.arg_order=value->table->kv[z];}
@@ -718,7 +719,7 @@ int widget_grid(lv*target,grid x,grid_val*value){
 						if(ev.mu){msg.target_link=target,msg.arg_link=g.arg;break;}
 					}
 				}
-				draw_text_rich_raw(r,ccol,0,alink);
+				draw_text_rich_raw(r,ccol,0,(target?target==msg.target_hot:1)?alink:NULL);
 			}
 			else{
 				rect r={hs.x+1,bb.y+rh*y,hs.w-2,rh}; // right-align numeric columns:
@@ -744,7 +745,7 @@ int widget_grid(lv*target,grid x,grid_val*value){
 		rect h={cx+cw[z]-1,bh.y,5,bh.h};if(h.x+h.w>b.x+b.w)break;
 		if(over(h))draw_vline(h.x+2,h.y,h.y+h.h,13);
 		if(ev.md&&dover(h)){wid.col_drag=1,wid.col_num=z,wid.col_orig=cw[z];}
-		if(sel&&wid.col_drag&&wid.col_num==z&&ev.drag){
+		if(sel&&wid.col_drag&&wid.col_num==z&&ev.drag&&(target?target==msg.target_hot:1)){
 			int s=MIN(MAX(10,wid.col_orig+(ev.pos.x-ev.dpos.x)),bb.w-10),i=z;uicursor=cursor_drag;
 			GEN(r,MAX(x.widths[0],i+1))lmn(i==z?s:cw[z]);iwrite(target,lmistr("widths"),r),mark_dirty();
 		}
@@ -1000,6 +1001,8 @@ void handle_widgets_rec(lv*x,pair offset){
 			uicursor=cursor_default;if(ev.md)msg.request_hot=NULL;
 			if(button_is(msg.target_click)&&msg.target_hot!=msg.target_click)msg.target_click=NULL;
 			if(field_is (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =NULL;
+			if(grid_is  (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =NULL;
+			if(grid_is  (msg.target_order)&&msg.target_hot!=msg.target_order)msg.target_order=NULL;
 		}
 		if(button_is(w)){
 			int v=lb(ifield(w,"value")); button p=unpack_button(w);p.size=wp.size;

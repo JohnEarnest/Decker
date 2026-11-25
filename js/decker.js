@@ -783,7 +783,7 @@ widget_grid=(target,x,value)=>{
 	const grid_cell_at=(col,row)=>tab_cell(value.table,col,p.permuted_row(row))
 
 	const fcol=!in_layer()?13:x.show=='invert'?32:1, bcol=x.show=='invert'?1:32, b=x.size, pal=deck.patterns.pal.pix
-	let sel=in_layer()&&x.show!='none'&&wid.active==wid.count
+	let sel=in_layer()&&wid.active==wid.count
 	if(in_layer()&&dover(b)&&(ev.md||ev.mu||ev.drag)){if(!sel&&wid.gv)grid_exit(); wid.active=wid.count,sel=1}
 	if(sel&&in_layer()&&!over(b)&&ev.md)sel=0,wid.active=-1,grid_exit()
 	if(sel){if(wid.fv)field_exit();wid.ingrid=1,wid.g=x,wid.gv=value,wid.gt=target}; if(x.show!='transparent')draw_rect(b,bcol)
@@ -791,6 +791,7 @@ widget_grid=(target,x,value)=>{
 	const sbar=scrollbar(rect(b.x,b.y+(headers?bh.h-1:0),b.w,b.h-(headers?bh.h-1:0)),scrollmax,1,nrd,value.scroll,showscroll,x.show=='invert')
 	const bb=sbar.size; value.scroll=sbar.scroll
 	draw_box(x.lines?b:rect(b.x,bb.y,b.w,b.h-(bb.y-b.y)),0,sel?13:fcol)
+	if(ev.md&&in_layer()&&dover(b)&&target)msg.request_hot=target
 
 	const cw=[];for(let z=0;z<nc;z++)cw.push(z>=x.widths.length?-1:x.widths[z])
 	if(_bg!=-1)cw[_bg]=0;if(_fg!=-1)cw[_fg]=0;if(_hideby!=-1)cw[_hideby]=0
@@ -822,7 +823,7 @@ widget_grid=(target,x,value)=>{
 		if(hs.w<=0)continue; // suppressed column
 		if(headers){
 			const oa=target&&in_layer()&&over(hs)&&((ev.drag||ev.mu)?dover(hs):1)&&!wid.col_drag
-			const dp=oa&&(ev.md||ev.drag);if(dp)draw_rect(hs,x.lines?bcol:fcol)
+			const dp=oa&&(ev.md||ev.drag)&&(target?target==msg.target_hot:1);if(dp)draw_rect(hs,x.lines?bcol:fcol)
 			draw_textc(hs,tk[z],hfnt,x.lines^dp?bcol:fcol); if(oa&&!ev.drag)uicursor=cursor.point
 			if(oa&&ev.mu)msg.target_order=target,msg.arg_order=lms(tk[z])
 		}
@@ -845,7 +846,7 @@ widget_grid=(target,x,value)=>{
 						if(ev.mu){msg.target_link=target,msg.arg_link=g.arg}
 					}
 				}
-				draw_text_rich_raw(r,l,ccol,0,alink)
+				draw_text_rich_raw(r,l,ccol,0,(target?target==msg.target_hot:1)?alink:null)
 			}
 			else{('fcCihH'.indexOf(x.format[z])>=0?draw_textr:draw_text_fit)(rect(hs.x+1,bb.y+rh*y,hs.w-2,rh),cf,fnt,ccol)} // right-align numeric
 			frame.clip=oc
@@ -868,7 +869,7 @@ widget_grid=(target,x,value)=>{
 		const h=rect(cx+cw[z]-1,bh.y,5,bh.h);if(h.x+h.w>b.x+b.w)break
 		if(over(h))draw_vline(h.x+2,h.y,h.y+h.h,13)
 		if(ev.md&&dover(h))wid.col_drag=1,wid.col_num=z,wid.col_orig=cw[z]
-		if(sel&&wid.col_drag&&wid.col_num==z&&ev.drag){
+		if(sel&&wid.col_drag&&wid.col_num==z&&ev.drag&&(target?target==msg.target_hot:1)){
 			const s=min(max(10,wid.col_orig+(ev.pos.x-ev.dpos.x)),bb.w-10),i=z;uicursor=cursor.drag
 			iwrite(target,lms('widths'),lml(range(max(x.widths.length,i+1)).map(z=>lmn(i==z?s:cw[z])))),mark_dirty()
 		}
@@ -1139,6 +1140,8 @@ handle_widgets_rec=(x,offset)=>{
 			uicursor=0;if(ev.md)msg.request_hot=null
 			if(button_is(msg.target_click)&&msg.target_hot!=msg.target_click)msg.target_click=null
 			if(field_is (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =null
+			if(grid_is  (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =null
+			if(grid_is  (msg.target_order)&&msg.target_hot!=msg.target_order)msg.target_order=null
 		}
 		if(button_is(w)){
 			const v=lb(ifield(w,'value')), p=unpack_button(w);p.size=wp.size
