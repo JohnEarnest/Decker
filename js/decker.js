@@ -518,6 +518,7 @@ let msg={ // interpreter event messages
 	target_click:null,target_drag:null,target_release:null,target_order:null,target_run:null,target_link:null,target_ccell:null,target_change:null,target_navigate:null,
 	arg_click:rect(),arg_drag:rect(),lastdrag:rect(),arg_release:rect(),arg_order:null,arg_run:null,arg_link:null,arg_ccell:null,arg_change:null,arg_navigate:null,
 }
+ishot=target=>target?target==msg.target_hot:1
 let li={hist:[],vars:new Map(),scroll:0} // listener state
 let ob={sel:[],show_bounds:1,show_names:0,show_cursor:0,show_margins:0,show_guides:1,move:0,move_first:0,resize:0,resize_first:0,handle:-1,prev:rect(),orig:rect(),pending_pattern:0} // object editor state
 let sc={target:null,others:[],next:null, f:null,prev_mode:null,xray:0,status:''} // script editor state
@@ -660,7 +661,7 @@ widget_button=(target,x,value,func)=>{
 	const sel=!l&&x.style!='invisible'&&wid.active==wid.count
 	let sh=0,shh=0;if(!l&&uimode=='interact'&&!wid.fv&&!ev.shift&&x.shortcut){if(keyup[x.shortcut]){shh=1}else if(keydown[x.shortcut]){sh=1}}
 	const a=!l&&dover(b)&&over(b), cs=sel&&!func&&ev.action, cr=cs||shh|(ev.mu&&a), so=x.pattern>=2&&x.pattern<=27
-	const cl=cs||sh||((ev.md||ev.drag)&&a&&(target?target==msg.target_hot:1))
+	const cl=cs||sh||((ev.md||ev.drag)&&a&&ishot(target))
 	if(ev.md&&a&&target)msg.request_hot=target
 	if(func&&a){ev.callback=func,ev.callback_rect=rcopy(b)}
 	if(!l&&over(b)&&!ev.drag)uicursor=cursor.point
@@ -686,7 +687,7 @@ widget_button=(target,x,value,func)=>{
 		if(cl)draw_rect(to,fcol);draw_text_fit(to,x.text,font,cl?bcol:fcol);if(sel)draw_box(rect(to.x-2,to.y-1,to.w+2,to.h+2),0,13)
 	}
 	if(x.style=='invisible'){draw_text_align(inset(b,3),x.text,font,fcol,ALIGN.center,!so?0: fcol==1?32:1);if(cl&&x.show!='transparent')draw_invert(pal,ar)}
-	if(target&&cr&&(target==msg.target_hot||(ev.mu&&ev.md)))msg.target_click=target
+	if(target&&cr&&(ishot(target)||(ev.mu&&ev.md)))msg.target_click=target
 	if(!x.locked&&in_widgets())wid.count++
 	return cr
 }
@@ -764,7 +765,7 @@ widget_canvas=(target,x,image)=>{
 		else if(ev.mu     &&sel)msg.target_release=target,msg.arg_release=rsub(ev.dpos,ob.prev),ob.sel=[]
 		else if(ev.drag   &&sel)msg.target_drag   =target,msg.arg_drag   =rsub(ev.dpos,ob.prev)
 	}else{
-		const p=rint(rect((ev.pos.x-b.x)/x.scale,(ev.pos.y-b.y)/x.scale)), dp=p.x!=msg.lastdrag.x||p.y!=msg.lastdrag.y, im=over(b), ih=msg.target_hot==target
+		const p=rint(rect((ev.pos.x-b.x)/x.scale,(ev.pos.y-b.y)/x.scale)), dp=p.x!=msg.lastdrag.x||p.y!=msg.lastdrag.y, im=over(b), ih=ishot(target)
 		if     (ev.md  &&    im    )msg.target_click  =target,msg.arg_click  =p,msg.lastdrag=p,msg.request_hot=target
 		else if(ev.mu  &&ih        )msg.target_release=target,msg.arg_release=p
 		else if(ev.drag&&ih&&im&&dp)msg.target_drag   =target,msg.arg_drag   =p,msg.lastdrag=p
@@ -823,7 +824,7 @@ widget_grid=(target,x,value)=>{
 		if(hs.w<=0)continue; // suppressed column
 		if(headers){
 			const oa=target&&in_layer()&&over(hs)&&((ev.drag||ev.mu)?dover(hs):1)&&!wid.col_drag
-			const dp=oa&&(ev.md||ev.drag)&&(target?target==msg.target_hot:1);if(dp)draw_rect(hs,x.lines?bcol:fcol)
+			const dp=oa&&(ev.md||ev.drag)&&ishot(target);if(dp)draw_rect(hs,x.lines?bcol:fcol)
 			draw_textc(hs,tk[z],hfnt,x.lines^dp?bcol:fcol); if(oa&&!ev.drag)uicursor=cursor.point
 			if(oa&&ev.mu)msg.target_order=target,msg.arg_order=lms(tk[z])
 		}
@@ -846,7 +847,7 @@ widget_grid=(target,x,value)=>{
 						if(ev.mu){msg.target_link=target,msg.arg_link=g.arg}
 					}
 				}
-				draw_text_rich_raw(r,l,ccol,0,(target?target==msg.target_hot:1)?alink:null)
+				draw_text_rich_raw(r,l,ccol,0,ishot(target)?alink:null)
 			}
 			else{('fcCihH'.indexOf(x.format[z])>=0?draw_textr:draw_text_fit)(rect(hs.x+1,bb.y+rh*y,hs.w-2,rh),cf,fnt,ccol)} // right-align numeric
 			frame.clip=oc
@@ -869,7 +870,7 @@ widget_grid=(target,x,value)=>{
 		const h=rect(cx+cw[z]-1,bh.y,5,bh.h);if(h.x+h.w>b.x+b.w)break
 		if(over(h))draw_vline(h.x+2,h.y,h.y+h.h,13)
 		if(ev.md&&dover(h))wid.col_drag=1,wid.col_num=z,wid.col_orig=cw[z]
-		if(sel&&wid.col_drag&&wid.col_num==z&&ev.drag&&(target?target==msg.target_hot:1)){
+		if(sel&&wid.col_drag&&wid.col_num==z&&ev.drag&&ishot(target)){
 			const s=min(max(10,wid.col_orig+(ev.pos.x-ev.dpos.x)),bb.w-10),i=z;uicursor=cursor.drag
 			iwrite(target,lms('widths'),lml(range(max(x.widths.length,i+1)).map(z=>lmn(i==z?s:cw[z])))),mark_dirty()
 		}
@@ -967,7 +968,7 @@ widget_field=(target,x,value)=>{
 	let sel=!x.locked&&!l&&wid.active==wid.count
 	if(ev.md&&!l&&dover(b)&&target)msg.request_hot=target
 	// find active link (if any)
-	let alink=null;if(x.locked&&!sel&&in_layer()&&x.locked&&(ev.md||ev.drag)&&(target?msg.target_hot==target:1))for(let z=0;z<layout.layout.length;z++){
+	let alink=null;if(x.locked&&!sel&&in_layer()&&x.locked&&(ev.md||ev.drag)&&ishot(target))for(let z=0;z<layout.layout.length;z++){
 		const g=layout.layout[z], pos=rcopy(g.pos);if(pos.w<1)continue // skip squashed spaces/newlines
 		pos.y-=value.scroll;if(pos.y+pos.h<0||pos.y>bi.y+bi.h)continue; pos.x+=bi.x, pos.y+=bi.y // coarse clip
 		if(lis(g.arg)&&count(g.arg)&&dover(pos)&&over(pos)){alink=g.arg;break}

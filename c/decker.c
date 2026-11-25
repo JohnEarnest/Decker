@@ -73,6 +73,7 @@ typedef struct {
 	lv* target_change;   lv*  arg_change;
 	lv* target_navigate; lv*  arg_navigate;
 } message_state; message_state msg={0};
+#define ishot() (target?target==msg.target_hot:1)
 
 #define FIELD_CURSOR_DUTY  20
 #define FIELD_CHANGE_DELAY 15
@@ -520,7 +521,7 @@ int widget_button(lv*target,button x,int value){
 		if(keyup[(int)x.shortcut]){shh=1;}else if(keydown[(int)x.shortcut]){sh=1;}
 	}
 	int a=!l&&dover(b)&&over(b), cs=(sel&&ev.action), cr=cs||shh||(ev.mu&&a), so=x.pattern>=2&&x.pattern<=27;
-	int cl=cs||sh||((ev.md||ev.drag)&&a&&(target?target==msg.target_hot:1));
+	int cl=cs||sh||((ev.md||ev.drag)&&a&&ishot());
 	if(ev.md&&a&&target)msg.request_hot=target;
 	if(!l&&over(b)&&!ev.drag)uicursor=cursor_point;
 	rect ar=inset(b,2);
@@ -551,7 +552,7 @@ int widget_button(lv*target,button x,int value){
 		draw_text_align(inset(b,3),x.text,x.font,fcol,align_center,!so?0: fcol==1?32:1);
 		if(cl&&x.show!=show_transparent)draw_invert(pal,ar);
 	}
-	if(target&&cr&&(target==msg.target_hot||(ev.mu&&ev.md)))msg.target_click=target;
+	if(target&&cr&&(ishot()||(ev.mu&&ev.md)))msg.target_click=target;
 	if(!x.locked&&in_widgets())wid.count++;
 	return cr;
 }
@@ -626,7 +627,7 @@ void widget_canvas(lv*target,canvas x,lv*image){
 		else if(ev.mu     &&sel)msg.target_release=target,msg.arg_release=(pair){ev.dpos.x-ob.prev.x,ev.dpos.y-ob.prev.y},ob.sel->c=0;
 		else if(ev.drag   &&sel)msg.target_drag   =target,msg.arg_drag   =(pair){ev.dpos.x-ob.prev.x,ev.dpos.y-ob.prev.y};
 	}else{
-		pair p={(ev.pos.x-b.x)/x.scale,(ev.pos.y-b.y)/x.scale}; int dp=!pair_same(p,msg.lastdrag), im=over(b), ih=msg.target_hot==target;
+		pair p={(ev.pos.x-b.x)/x.scale,(ev.pos.y-b.y)/x.scale}; int dp=!pair_same(p,msg.lastdrag), im=over(b), ih=ishot();
 		if     (ev.md  &&    im    )msg.target_click  =target,msg.arg_click  =p,msg.lastdrag=p,msg.request_hot=target;
 		else if(ev.mu  &&ih        )msg.target_release=target,msg.arg_release=p;
 		else if(ev.drag&&ih&&im&&dp)msg.target_drag   =target,msg.arg_drag   =p,msg.lastdrag=p;
@@ -693,7 +694,7 @@ int widget_grid(lv*target,grid x,grid_val*value){
 		if(hs.w<=0)continue; // suppressed column
 		if(x.headers){
 			int oa=target&&in_layer()&&over(hs)&&((ev.drag||ev.mu)?dover(hs):1)&&!wid.col_drag;
-			int dp=oa&&(ev.md||ev.drag)&&(target?target==msg.target_hot:1);if(dp)draw_rect(hs,x.lines?bcol:fcol);
+			int dp=oa&&(ev.md||ev.drag)&&ishot();if(dp)draw_rect(hs,x.lines?bcol:fcol);
 			draw_textc(hs,value->table->kv[z]->sv,hfnt,x.lines^dp?bcol:fcol);
 			if(oa&&!ev.drag)uicursor=cursor_point;
 			if(oa&&ev.mu){msg.target_order=target,msg.arg_order=value->table->kv[z];}
@@ -719,7 +720,7 @@ int widget_grid(lv*target,grid x,grid_val*value){
 						if(ev.mu){msg.target_link=target,msg.arg_link=g.arg;break;}
 					}
 				}
-				draw_text_rich_raw(r,ccol,0,(target?target==msg.target_hot:1)?alink:NULL);
+				draw_text_rich_raw(r,ccol,0,ishot()?alink:NULL);
 			}
 			else{
 				rect r={hs.x+1,bb.y+rh*y,hs.w-2,rh}; // right-align numeric columns:
@@ -745,7 +746,7 @@ int widget_grid(lv*target,grid x,grid_val*value){
 		rect h={cx+cw[z]-1,bh.y,5,bh.h};if(h.x+h.w>b.x+b.w)break;
 		if(over(h))draw_vline(h.x+2,h.y,h.y+h.h,13);
 		if(ev.md&&dover(h)){wid.col_drag=1,wid.col_num=z,wid.col_orig=cw[z];}
-		if(sel&&wid.col_drag&&wid.col_num==z&&ev.drag&&(target?target==msg.target_hot:1)){
+		if(sel&&wid.col_drag&&wid.col_num==z&&ev.drag&&ishot()){
 			int s=MIN(MAX(10,wid.col_orig+(ev.pos.x-ev.dpos.x)),bb.w-10),i=z;uicursor=cursor_drag;
 			GEN(r,MAX(x.widths[0],i+1))lmn(i==z?s:cw[z]);iwrite(target,lmistr("widths"),r),mark_dirty();
 		}
@@ -836,7 +837,7 @@ void widget_field(lv*target,field x,field_val*value){
 	if(ev.md&&!l&&dover(b)&&target)msg.request_hot=target;
 
 	// find active link (if any)
-	lv*alink=NULL;if(x.locked&&!sel&&in_layer()&&x.locked&&(ev.md||ev.drag)&&(target?msg.target_hot==target:1))for(int z=0;z<layout_count;z++){
+	lv*alink=NULL;if(x.locked&&!sel&&in_layer()&&x.locked&&(ev.md||ev.drag)&&ishot())for(int z=0;z<layout_count;z++){
 		glyph_box g=layout[z] ;if(g.pos.w<1)continue; // skip squashed spaces/newlines
 		g.pos.y-=value->scroll;if(g.pos.y+g.pos.h<0||g.pos.y>bi.y+bi.h)continue; g.pos.x+=bi.x, g.pos.y+=bi.y; // coarse clip
 		if(lis(g.arg)&&g.arg->c&&dover(g.pos)&&over(g.pos)){alink=g.arg;break;}
