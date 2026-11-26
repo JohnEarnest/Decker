@@ -687,7 +687,7 @@ widget_button=(target,x,value,func)=>{
 		if(cl)draw_rect(to,fcol);draw_text_fit(to,x.text,font,cl?bcol:fcol);if(sel)draw_box(rect(to.x-2,to.y-1,to.w+2,to.h+2),0,13)
 	}
 	if(x.style=='invisible'){draw_text_align(inset(b,3),x.text,font,fcol,ALIGN.center,!so?0: fcol==1?32:1);if(cl&&x.show!='transparent')draw_invert(pal,ar)}
-	if(target&&cr&&(ishot(target)||(ev.mu&&ev.md)))msg.target_click=target
+	if(target&&cr&&(cs||shh||ishot(target)||(ev.mu&&ev.md)))msg.target_click=target
 	if(!x.locked&&in_widgets())wid.count++
 	return cr
 }

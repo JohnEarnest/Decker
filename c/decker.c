@@ -552,7 +552,7 @@ int widget_button(lv*target,button x,int value){
 		draw_text_align(inset(b,3),x.text,x.font,fcol,align_center,!so?0: fcol==1?32:1);
 		if(cl&&x.show!=show_transparent)draw_invert(pal,ar);
 	}
-	if(target&&cr&&(ishot()||(ev.mu&&ev.md)))msg.target_click=target;
+	if(target&&cr&&(cs||shh||ishot()||(ev.mu&&ev.md)))msg.target_click=target;
 	if(!x.locked&&in_widgets())wid.count++;
 	return cr;
 }
