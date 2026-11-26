@@ -652,7 +652,7 @@ int widget_grid(lv*target,grid x,grid_val*value){
 	int nc=MIN(256,value->table->c), rh=font_h(fnt)+(x.lines?5:3), fcol=!in_layer()?13:x.show==show_invert?32:1, bcol=x.show==show_invert?1:32;
 	int fk=strlen(x.format); rect b=x.size;
 	int sel=in_layer()&&wid.active==wid.count;
-	if(in_layer()&&dover(b)&&(ev.md||ev.mu||ev.drag)){if(!sel&&wid.gv)grid_exit(); wid.active=wid.count,sel=1;}
+	if(in_layer()&&dover(b)&&(ev.md||ev.mu||ev.drag)){if(!sel&&wid.gv)grid_exit(); if(ev.md)wid.active=wid.count,sel=1;}
 	if(sel&&in_layer()&&!over(b)&&ev.md){sel=0;wid.active=-1;grid_exit();}
 	if(sel){if(wid.fv)field_exit();wid.ingrid=1,wid.g=x,wid.gv=value,wid.gt=target;}
 	if(x.show!=show_transparent)draw_rect(b,bcol);
@@ -727,7 +727,7 @@ int widget_grid(lv*target,grid x,grid_val*value){
 				if(z<fk&&strchr("fcCihH",x.format[z])){draw_textr(r,cf.sv,fnt,ccol);}else{draw_text_fit(r,cf.sv,fnt,ccol);}
 			}
 			frame.clip=oc;
-			if(!x.locked&&sel&& ((ev.dclick&&over(cell)) || (ev.action&&x.bycell&&z==value->col&&y+value->scroll==display_row(value->row)))){
+			if(!x.locked&&sel&& ((ev.dclick&&over(cell)&&ishot()) || (ev.action&&x.bycell&&z==value->col&&y+value->scroll==display_row(value->row)))){
 				char f=z<fk?x.format[z]:'s';pair tc=(pair){z,y+value->scroll},tpc=(pair){tc.x,permuted_row(tc.y)};
 				if     (f=='I'||f=='L'||f=='T'){} // no editing allowed
 				else if(f=='B'||f=='b'){grid_edit_cell(tpc,ls(lmn(!lb(v))));} // toggle
@@ -852,7 +852,7 @@ void widget_field(lv*target,field x,field_val*value){
 		}
 		rect c=layout_cursor(wid.cursor.y,fnt,x);c.y-=value->scroll;int ch=MIN(bi.h,c.h);
 		if(c.y<0)value->scroll-=4;if(c.y+ch>bi.h)value->scroll+=CLAMP(1,(c.y+ch)-bi.h,4); // drag to scroll!
-		if(!sel&&wid.fv&&!kc.on)field_exit(); wid.active=wid.count,sel=1;
+		if(!sel&&wid.fv&&!kc.on)field_exit(); if(ev.md)wid.active=wid.count,sel=1;
 	}
 	if(sel&&in_layer()&&!over(b)&&ev.md&&!kc.on){sel=0;wid.active=-1;field_exit();}
 	if(sel){if(wid.gv)grid_exit();wid.infield=1,wid.f=x,wid.fv=value,wid.ft=target;keycaps_enter();}
@@ -1004,6 +1004,9 @@ void handle_widgets_rec(lv*x,pair offset){
 			if(field_is (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =NULL;
 			if(grid_is  (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =NULL;
 			if(grid_is  (msg.target_order)&&msg.target_hot!=msg.target_order)msg.target_order=NULL;
+			if(grid_is  (msg.target_click)&&msg.target_hot!=msg.target_click)msg.target_click=NULL;
+			if(wid.infield&&ev.md)wid.active=-1,field_exit();
+			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit();
 		}
 		if(button_is(w)){
 			int v=lb(ifield(w,"value")); button p=unpack_button(w);p.size=wp.size;

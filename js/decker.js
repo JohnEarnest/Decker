@@ -785,7 +785,7 @@ widget_grid=(target,x,value)=>{
 
 	const fcol=!in_layer()?13:x.show=='invert'?32:1, bcol=x.show=='invert'?1:32, b=x.size, pal=deck.patterns.pal.pix
 	let sel=in_layer()&&wid.active==wid.count
-	if(in_layer()&&dover(b)&&(ev.md||ev.mu||ev.drag)){if(!sel&&wid.gv)grid_exit(); wid.active=wid.count,sel=1}
+	if(in_layer()&&dover(b)&&(ev.md||ev.mu||ev.drag)){if(!sel&&wid.gv)grid_exit(); if(ev.md)wid.active=wid.count,sel=1}
 	if(sel&&in_layer()&&!over(b)&&ev.md)sel=0,wid.active=-1,grid_exit()
 	if(sel){if(wid.fv)field_exit();wid.ingrid=1,wid.g=x,wid.gv=value,wid.gt=target}; if(x.show!='transparent')draw_rect(b,bcol)
 	const bh=rect(b.x,b.y,b.w,headers?font_h(hfnt)+5:0), nrd=0|min(nr,((b.h-bh.h+1)/rh)), scrollmax=nr-nrd
@@ -851,7 +851,7 @@ widget_grid=(target,x,value)=>{
 			}
 			else{('fcCihH'.indexOf(x.format[z])>=0?draw_textr:draw_text_fit)(rect(hs.x+1,bb.y+rh*y,hs.w-2,rh),cf,fnt,ccol)} // right-align numeric
 			frame.clip=oc
-			if(!x.locked&&sel&& ((ev.dclick&&over(cell)) || (ev.action&&x.bycell&&z==value.col&&y+value.scroll==p.display_row(value.row)))){
+			if(!x.locked&&sel&& ((ev.dclick&&over(cell)&&ishot(target)) || (ev.action&&x.bycell&&z==value.col&&y+value.scroll==p.display_row(value.row)))){
 				const f=x.format[z]||'s', tc=rect(z,y+value.scroll), tpc=rect(tc.x,p.permuted_row(tc.y))
 				if     (f=='I'||f=='L'||f=='T'){} // no editing allowed
 				else if(f=='B'||f=='b'){grid_edit_cell(tpc,lms(0+(!lb(v))))} // toggle
@@ -983,7 +983,7 @@ widget_field=(target,x,value)=>{
 		}
 		const c=layout_cursor(layout,wid.cursor.y,fnt,x);c.y-=value.scroll, ch=min(bi.h,c.h)
 		if(c.y<0)value.scroll-=4;if(c.y+ch>bi.h)value.scroll+=clamp(1,(c.y+ch)-bi.h,4) // drag to scroll!
-		if(!sel&&wid.fv&&!kc.on)field_exit(); wid.active=wid.count,sel=1
+		if(!sel&&wid.fv&&!kc.on)field_exit(); if(ev.md)wid.active=wid.count,sel=1
 	}
 	if(sel&&in_layer()&&!over(b)&&ev.md&&!kc.on)sel=0,wid.active=-1,field_exit()
 	if(sel){if(wid.gv)grid_exit();wid.infield=1,wid.f=x,wid.fv=value,wid.ft=target,keycaps_enter()}
@@ -1143,6 +1143,9 @@ handle_widgets_rec=(x,offset)=>{
 			if(field_is (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =null
 			if(grid_is  (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =null
 			if(grid_is  (msg.target_order)&&msg.target_hot!=msg.target_order)msg.target_order=null
+			if(grid_is  (msg.target_click)&&msg.target_hot!=msg.target_click)msg.target_click=null
+			if(wid.infield&&ev.md)wid.active=-1,field_exit()
+			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit()
 		}
 		if(button_is(w)){
 			const v=lb(ifield(w,'value')), p=unpack_button(w);p.size=wp.size
