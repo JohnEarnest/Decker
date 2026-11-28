@@ -70,7 +70,7 @@ typedef struct {
 	lv* target_run;      lv*  arg_run;
 	lv* target_link;     lv*  arg_link;
 	lv* target_ccell;    lv*  arg_ccell;
-	lv* target_change;   lv*  arg_change;
+	lv* target_change;   lv*  arg_change; int imm_change;
 	lv* target_navigate; lv*  arg_navigate;
 } message_state; message_state msg={0};
 #define ishot() (target?target==msg.target_hot:1)
@@ -561,23 +561,24 @@ void widget_slider(lv*target,slider x){
 	int fcol=l?13:x.show==show_invert?32:1, bcol=x.show==show_invert?1:32, bpat=x.show==show_invert?9:12;
 	int sel=!l&&x.show!=show_none&&wid.active==wid.count; float ov=x.value;
 	if(x.show==show_none)return;
-	lv*t=(x.style==slider_bar||x.style==slider_compact)?l_format(x.format,lmn(x.value)):lmistr("");
+	lv*t=(x.style==slider_bar||x.style==slider_compact)?l_format(x.format,lmn(ov)):lmistr("");
 	rect oc=frame.clip; frame.clip=box_intersect(b,frame.clip);
+	if(ev.md&&target&&!l&&dover(b)&&over(b))msg.request_hot=target;
 	if(x.style==slider_horiz||x.style==slider_vert){
 		if(x.show!=show_transparent)draw_rect(b,bpat);draw_box(b,0,sel?13:fcol);
 		#define hv_btn(bb,dir,ba) {\
 			int a=!l&&over(bb), o=a&&(ev.mu||ev.drag)&&dover(bb);\
-			if(o&&ev.md)x.value+=(dir*x.step); if(a)uicursor=cursor_point;\
-			draw_rect(bb,bcol),draw_box(bb,0,fcol),draw_icon((pair){bb.x+(bb.w-12)/2,bb.y+(bb.h-12)/2},ARROWS->lv[ba+(o?2:0)],fcol);}
+			if(o&&ev.mu&&(ishot()||ev.md))x.value+=(dir*x.step); if(a)uicursor=cursor_point;\
+			draw_rect(bb,bcol),draw_box(bb,0,fcol),draw_icon((pair){bb.x+(bb.w-12)/2,bb.y+(bb.h-12)/2},ARROWS->lv[ba+(o&&ishot()?2:0)],fcol);}
 		#define hv_tsz(axis) int drag=(wid.thumbid==wid.scrolls++)&&dover(b),\
-		                     n=(x.max-x.min)/x.step, ts=MAX(MIN(axis,16),axis/(1+n)), tp=((x.value-x.min)/MAX(1,(x.max-x.min)))*(axis-ts);
+		                     n=(x.max-x.min)/x.step, ts=MAX(MIN(axis,16),axis/(1+n)), tp=((ov-x.min)/MAX(1,(x.max-x.min)))*(axis-ts);
 		#define hv_tmv(av,as) if(!l){\
 		    if(ev.md&&over(thumb))wid.thumbid=wid.scrolls-1,wid.thumbo=ev.dpos.av-thumb.av,drag=1;\
-		    if(ev.drag&&drag){\
+		    if(ev.drag&&drag&&ishot()){\
 				float capped=MAX(b.av,MIN(b.av+b.as-thumb.as,ev.pos.av-wid.thumbo))-b.av;\
 				thumb.av=capped+b.av,uicursor=cursor_drag,x.value=x.min+capped*((x.max-x.min)/(b.as-ts));\
-			}if(ev.mu&&drag)wid.thumbid=-1;}
-		#define hv_gap(bb,dir) {if(!l&&!drag&&over(bb)){uicursor=cursor_point;if(ev.mu)draw_invert(pal,bb),x.value+=(dir*10*x.step);}}
+			}if(ev.mu&&drag&&ishot())wid.thumbid=-1;}
+		#define hv_gap(bb,dir) {if(!l&&!drag&&over(bb)){uicursor=cursor_point;if(ev.mu&&(ishot()||ev.md))draw_invert(pal,bb),x.value+=(dir*10*x.step);}}
 	}
 	if(x.style==slider_horiz){
 		rect lf={b.x,b.y,16,b.h},rt={b.x+b.w-16,b.y,16,b.h};hv_btn(lf,-1,4);hv_btn(rt,1,5);b=(rect){b.x+16,b.y+1,b.w-32,b.h-2};
@@ -593,8 +594,8 @@ void widget_slider(lv*target,slider x){
 		fcol=x.locked?(x.show==show_invert?32:1):fcol;
 		if(x.show!=show_transparent)draw_rect(b,bcol);draw_box(b,0,sel?13:fcol);
 		b=inset(b,2);draw_textc(b,t->sv,x.font,fcol);if(!l&&over(b))uicursor=cursor_point;
-		float f=(x.max==x.min)?0:((x.value-x.min)/(x.max-x.min))*b.w;draw_invert(pal,(rect){b.x,b.y,f,b.h});
-		if(!l&&dover(b)&&(ev.md||ev.drag)){x.value=x.min+(ev.pos.x-b.x)*((x.max-x.min)/b.w);uicursor=cursor_drag;}
+		float f=(x.max==x.min)?0:((ov-x.min)/(x.max-x.min))*b.w;draw_invert(pal,(rect){b.x,b.y,f,b.h});
+		if(!l&&dover(b)&&(ev.mu||ev.drag)&&(ishot()||(ev.mu&&ev.md))){x.value=x.min+(ev.pos.x-b.x)*((x.max-x.min)/b.w);uicursor=cursor_drag;}
 	}
 	if(x.style==slider_compact){
 		if(x.show==show_transparent){draw_rect((rect){b.x+1,b.y+1,13,b.h-2},bcol),draw_rect((rect){b.x+b.w-14,b.y+1,13,b.h-2},bcol);}
@@ -603,13 +604,16 @@ void widget_slider(lv*target,slider x){
 		draw_rect((rect){tr.x,tr.y+1,tr.w,tr.h-2},ccol),draw_textc(tr,t->sv,x.font,fcol==ccol?bcol:fcol);
 		#define comp_btn(xo,dir,ba,li,en) {\
 			rect bb={b.x+xo,b.y,14,b.h}; int a=en&&!l&&over(bb), o=a&&(ev.mu||ev.drag)&&dover(bb);\
-			if(o&&ev.md)x.value+=(dir*x.step); if(a)uicursor=cursor_point;\
-			draw_icon((pair){bb.x+1,b.y+(b.h-12)/2},ARROWS->lv[ba+(o?2:0)],en?fcol:13);draw_vline(bb.x+li,b.y+1,b.y+b.h-1,sel?13:fcol);}
-		comp_btn(0,-1,4,13,x.min!=x.value);comp_btn(b.w-14,1,5,0,x.max!=x.value);
+			if(o&&ev.mu&&(ishot()||ev.md))x.value+=(dir*x.step); if(a)uicursor=cursor_point;\
+			draw_icon((pair){bb.x+1,b.y+(b.h-12)/2},ARROWS->lv[ba+(o&&ishot()?2:0)],en?fcol:13);draw_vline(bb.x+li,b.y+1,b.y+b.h-1,sel?13:fcol);}
+		comp_btn(0,-1,4,13,x.min!=ov);comp_btn(b.w-14,1,5,0,x.max!=ov);
 	}
-	if(sel&&ev.dir==dir_up)x.value-=x.step;if(sel&&ev.dir==dir_down)x.value+=x.step;
-	if(!x.locked&&in_layer()&&over(frame.clip)&&ev.scroll)x.value+=x.step*ev.scroll; x.value=slider_normalize((fpair){x.min,x.max},x.step,x.value);
-	if(target&&fabs(ov-x.value)>(x.step/2)){msg.target_change=target,msg.arg_change=lmn(x.value);iwrite(target,lmistr("value"),msg.arg_change),mark_dirty();}
+	int imm=0; // immediate, unblockable event
+	if(sel&&ev.dir==dir_up  )x.value-=x.step,imm=1;
+	if(sel&&ev.dir==dir_down)x.value+=x.step,imm=1;
+	if(!x.locked&&in_layer()&&over(frame.clip)&&ev.scroll)x.value+=x.step*ev.scroll;
+	x.value=slider_normalize((fpair){x.min,x.max},x.step,x.value);
+	if(target&&fabs(ov-x.value)>(x.step/2)){msg.target_change=target,msg.arg_change=lmn(x.value),msg.imm_change=imm;}
 	frame.clip=oc;
 	if(!x.locked&&in_widgets())wid.count++;
 }
@@ -1000,11 +1004,12 @@ void handle_widgets_rec(lv*x,pair offset){
 		lv*p=ifield(w,"parent");rect csz=wp.size;if(contraption_is(p))csz=box_intersect(csz,unpack_widget(p).size);
 		if(over(csz)&&wp.show!=show_none){ // cancel cursors, picking, and events for widgets that are covered by another widget
 			uicursor=cursor_default;if(ev.md)msg.request_hot=NULL;
-			if(button_is(msg.target_click)&&msg.target_hot!=msg.target_click)msg.target_click=NULL;
-			if(field_is (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =NULL;
-			if(grid_is  (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =NULL;
-			if(grid_is  (msg.target_order)&&msg.target_hot!=msg.target_order)msg.target_order=NULL;
-			if(grid_is  (msg.target_click)&&msg.target_hot!=msg.target_click)msg.target_click=NULL;
+			if(button_is(msg.target_click )&&msg.target_hot!=msg.target_click)msg.target_click=NULL;
+			if(field_is (msg.target_link  )&&msg.target_hot!=msg.target_link )msg.target_link =NULL;
+			if(grid_is  (msg.target_link  )&&msg.target_hot!=msg.target_link )msg.target_link =NULL;
+			if(grid_is  (msg.target_order )&&msg.target_hot!=msg.target_order)msg.target_order=NULL;
+			if(grid_is  (msg.target_click )&&msg.target_hot!=msg.target_click)msg.target_click=NULL;
+			if(slider_is(msg.target_change)&&msg.target_hot!=msg.target_change&&!msg.imm_change)msg.target_change=NULL;
 			if(wid.infield&&ev.md)wid.active=-1,field_exit();
 			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit();
 		}
@@ -1038,6 +1043,8 @@ void handle_widgets(lv*x,pair offset){
 	if(msg.request_hot)msg.target_hot=msg.request_hot;
 	if(ev.mu)msg.target_hot=NULL;
 	msg.request_hot=NULL;
+	if(slider_is(msg.target_change))iwrite(msg.target_change,lmistr("value"),msg.arg_change),mark_dirty();
+	msg.imm_change=0;
 }
 
 int  ui_button  (rect r,char*label,int enable          ){return widget_button(NULL,(button){label,r,FONT_MENU,32,button_round,show_solid,!enable,0},0);}

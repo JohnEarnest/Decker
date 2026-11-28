@@ -516,7 +516,7 @@ keycaps_enter=_=>{if(!enable_touch||kc.on)return;keycaps_force_enter()}
 let msg={ // interpreter event messages
 	pending_halt:0,pending_view:0,pending_loop:0,next_view:0,overshoot:0,target_hot:null,request_hot:null,
 	target_click:null,target_drag:null,target_release:null,target_order:null,target_run:null,target_link:null,target_ccell:null,target_change:null,target_navigate:null,
-	arg_click:rect(),arg_drag:rect(),lastdrag:rect(),arg_release:rect(),arg_order:null,arg_run:null,arg_link:null,arg_ccell:null,arg_change:null,arg_navigate:null,
+	arg_click:rect(),arg_drag:rect(),lastdrag:rect(),arg_release:rect(),arg_order:null,arg_run:null,arg_link:null,arg_ccell:null,arg_change:null,imm_change:0,arg_navigate:null,
 }
 ishot=target=>target?target==msg.target_hot:1
 let li={hist:[],vars:new Map(),scroll:0} // listener state
@@ -697,22 +697,23 @@ widget_slider=(target,x)=>{
 	let b=x.size, fcol=l?13:x.show=='invert'?32:1, bcol=x.show=='invert'?1:32, bpat=x.show=='invert'?9:12
 	const sel=!l&&x.show!='none'&&wid.active==wid.count, ov=x.value
 	if(x.show=='none')return
-	const t=ls((x.style=='bar'||x.style=='compact')?dyad.format(lms(x.format),lmn(x.value)):lms(''))
+	const t=ls((x.style=='bar'||x.style=='compact')?dyad.format(lms(x.format),lmn(ov)):lms(''))
 	const oc=frame.clip; frame.clip=rclip(b,frame.clip)
+	if(ev.md&&target&&!l&&dover(b)&&over(b))msg.request_hot=target
 	const hv_btn=(bb,dir,ba)=>{
 		const a=!l&&over(bb), o=a&&(ev.mu||ev.drag)&&dover(bb)
-		if(o&&ev.md)x.value+=(dir*x.step); if(a)uicursor=cursor.point
-		draw_rect(bb,bcol),draw_box(bb,0,fcol),draw_icon(rint(rect(bb.x+(bb.w-12)/2,bb.y+(bb.h-12)/2)),ARROWS[ba+(o?2:0)],fcol)
+		if(o&&ev.mu&&(ishot(target)||ev.md))x.value+=(dir*x.step); if(a)uicursor=cursor.point
+		draw_rect(bb,bcol),draw_box(bb,0,fcol),draw_icon(rint(rect(bb.x+(bb.w-12)/2,bb.y+(bb.h-12)/2)),ARROWS[ba+(o&&ishot(target)?2:0)],fcol)
 	}
 	const hv_tsz=(axis,tf,av,as)=>{
 		let drag=(wid.thumbid==wid.scrolls++)&&dover(b),
-		n=0|((x.max-x.min)/x.step), ts=0|max(min(axis,16),axis/(1+n)), tp=0|(((x.value-x.min)/max(1,(x.max-x.min)))*(axis-ts)), thumb=rint(tf(tp,ts))
+		n=0|((x.max-x.min)/x.step), ts=0|max(min(axis,16),axis/(1+n)), tp=0|(((ov-x.min)/max(1,(x.max-x.min)))*(axis-ts)), thumb=rint(tf(tp,ts))
 		if(!l){
 			if(ev.md&&over(thumb))wid.thumbid=wid.scrolls-1,wid.thumbo=ev.dpos[av]-thumb[av],drag=1
-			if(ev.drag&&drag){
+			if(ev.drag&&drag&&ishot(target)){
 				const capped=max(b[av],min(b[av]+b[as]-thumb[as],ev.pos[av]-wid.thumbo))-b[av]
 				thumb[av]=capped+b[av],uicursor=cursor.drag,x.value=x.min+capped*((x.max-x.min)/(b[as]-ts))
-			}if(ev.mu&&drag)wid.thumbid=-1
+			}if(ev.mu&&drag&&ishot(target))wid.thumbid=-1
 		}draw_rect(thumb,bcol),draw_box(thumb,0,fcol);return {drag,thumb}
 	}
 	const hv_gap=(drag,bb,dir)=>{if(!l&&!drag&&over(bb)){uicursor=cursor.point;if(ev.mu)draw_invert(pal,bb),x.value+=(dir*10*x.step);}}
@@ -731,8 +732,8 @@ widget_slider=(target,x)=>{
 		fcol=x.locked?(x.show=='invert'?32:1):fcol
 		if(x.show!='transparent')draw_rect(b,bcol);draw_box(b,0,sel?13:fcol)
 		b=inset(b,2),draw_textc(b,t,font,fcol);if(!l&&over(b))uicursor=cursor.point
-		const f=(x.max==x.min)?0:((x.value-x.min)/(x.max-x.min))*b.w;draw_invert(pal,rect(b.x,b.y,0|f,b.h))
-		if(!l&&dover(b)&&(ev.md||ev.drag)){x.value=x.min+(ev.pos.x-b.x)*((x.max-x.min)/b.w),uicursor=cursor.drag}
+		const f=(x.max==x.min)?0:((ov-x.min)/(x.max-x.min))*b.w;draw_invert(pal,rect(b.x,b.y,0|f,b.h))
+		if(!l&&dover(b)&&(ev.md||ev.drag)&&(ishot(target)||(ev.mu&&ev.md))){x.value=x.min+(ev.pos.x-b.x)*((x.max-x.min)/b.w),uicursor=cursor.drag}
 	}
 	if(x.style=='compact'){
 		if(x.show=='transparent')draw_rect(rect(b.x+1,b.y+1,13,b.h-2),bcol),draw_rect(rect(b.x+b.w-14,b.y+1,13,b.h-2),bcol)
@@ -741,13 +742,14 @@ widget_slider=(target,x)=>{
 		draw_rect(rect(tr.x,tr.y+1,tr.w,tr.h-2),ccol),draw_textc(tr,t,font,fcol==ccol?bcol:fcol)
 		const comp_btn=(xo,dir,ba,li,en)=>{
 			const bb=rect(b.x+xo,b.y,14,b.h), a=en&&!l&&over(bb), o=a&&(ev.mu||ev.drag)&&dover(bb)
-			if(o&&ev.md)x.value+=(dir*x.step); if(a)uicursor=cursor.point
-			draw_icon(rect(bb.x+1,0|(b.y+(b.h-12)/2)),ARROWS[ba+(o?2:0)],en?fcol:13),draw_vline(bb.x+li,b.y+1,b.y+b.h-1,sel?13:fcol)
-		};comp_btn(0,-1,4,13,x.value!=x.min),comp_btn(b.w-14,1,5,0,x.value!=x.max)
+			if(o&&ev.mu&&(ishot(target)||ev.md))x.value+=(dir*x.step); if(a)uicursor=cursor.point
+			draw_icon(rect(bb.x+1,0|(b.y+(b.h-12)/2)),ARROWS[ba+(o&&ishot(target)?2:0)],en?fcol:13),draw_vline(bb.x+li,b.y+1,b.y+b.h-1,sel?13:fcol)
+		};comp_btn(0,-1,4,13,ov!=x.min),comp_btn(b.w-14,1,5,0,ov!=x.max)
 	}
-	if(sel&&ev.dir=='up')x.value-=x.step;if(sel&&ev.dir=='down')x.value+=x.step
+	let imm=0
+	if(sel&&ev.dir=='up')x.value-=x.step,imm=1;if(sel&&ev.dir=='down')x.value+=x.step,imm=1
 	if(!x.locked&&in_layer()&&over(frame.clip)&&ev.scroll)x.value+=x.step*ev.scroll; x.value=slider_normalize(target,x.value)
-	if(target&&Math.abs(ov-x.value)>(x.step/2)){msg.target_change=target,msg.arg_change=lmn(x.value);iwrite(target,lms('value'),msg.arg_change),mark_dirty()}
+	if(target&&Math.abs(ov-x.value)>(x.step/2)){msg.target_change=target,msg.arg_change=lmn(x.value),msg.imm_change=imm}
 	if(!x.locked&&in_widgets())wid.count++
 	frame.clip=oc
 }
@@ -1139,11 +1141,12 @@ handle_widgets_rec=(x,offset)=>{
 		const p=ifield(w,'parent');let csz=wp.size;if(contraption_is(p))csz=rclip(csz,unpack_widget(p).size)
 		if(over(csz)&&wp.show!='none'){ // cancel cursors, picking, and events for widgets that are covered by another widget
 			uicursor=0;if(ev.md)msg.request_hot=null
-			if(button_is(msg.target_click)&&msg.target_hot!=msg.target_click)msg.target_click=null
-			if(field_is (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =null
-			if(grid_is  (msg.target_link )&&msg.target_hot!=msg.target_link )msg.target_link =null
-			if(grid_is  (msg.target_order)&&msg.target_hot!=msg.target_order)msg.target_order=null
-			if(grid_is  (msg.target_click)&&msg.target_hot!=msg.target_click)msg.target_click=null
+			if(button_is(msg.target_click )&&msg.target_hot!=msg.target_click)msg.target_click=null
+			if(field_is (msg.target_link  )&&msg.target_hot!=msg.target_link )msg.target_link =null
+			if(grid_is  (msg.target_link  )&&msg.target_hot!=msg.target_link )msg.target_link =null
+			if(grid_is  (msg.target_order )&&msg.target_hot!=msg.target_order)msg.target_order=null
+			if(grid_is  (msg.target_click )&&msg.target_hot!=msg.target_click)msg.target_click=null
+			if(slider_is(msg.target_change)&&msg.target_hot!=msg.target_change&&!msg.imm_change)msg.target_change=null
 			if(wid.infield&&ev.md)wid.active=-1,field_exit()
 			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit()
 		}
@@ -1167,6 +1170,8 @@ handle_widgets=(x,offset)=>{
 	if(msg.request_hot)msg.target_hot=msg.request_hot
 	if(ev.mu)msg.target_hot=null
 	msg.request_hot=null
+	if(slider_is(msg.target_change))iwrite(msg.target_change,lms('value'),msg.arg_change),mark_dirty()
+	msg.imm_change=0
 }
 
 ui_button  =(r,label,    enable,func )=>widget_button(null,{text:label,size:r,font:FONT_MENU,pattern:32,style:'round',show:             'solid',locked:!enable},0,func)
