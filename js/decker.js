@@ -1150,10 +1150,7 @@ handle_widgets_rec=(x,offset)=>{
 			if(wid.infield&&ev.md)wid.active=-1,field_exit()
 			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit()
 		}
-		if(button_is(w)){
-			const v=lb(ifield(w,'value')), p=unpack_button(w);p.size=wp.size
-			if(widget_button(w,p,v)&&p.style=='check')iwrite(w,lms('value'),lmn(!v)),mark_dirty()
-		}
+		if(button_is(w)){const p=unpack_button(w);p.size=wp.size;widget_button(w,p,lb(ifield(w,'value')))}
 		if(slider_is(w)){const p=unpack_slider(w);p.size=wp.size;widget_slider(w,p)}
 		if(canvas_is(w)){const p=unpack_canvas(w);p.size=wp.size;widget_canvas(w,p,container_image(w,0))}
 		if(grid_is  (w)){const p=unpack_grid(w),v=unpack_grid_value(w);p.size=wp.size;widget_grid(w,p,v);if(wid.gt==w)wid.gv=v}
@@ -1170,6 +1167,7 @@ handle_widgets=(x,offset)=>{
 	if(msg.request_hot)msg.target_hot=msg.request_hot
 	if(ev.mu)msg.target_hot=null
 	msg.request_hot=null
+	if(button_is(msg.target_click)&&'check'==ls(ifield(msg.target_click,'style')))iwrite(msg.target_click,lms('value'),monad['!'](ifield(msg.target_click,'value'))),mark_dirty()
 	if(slider_is(msg.target_change))iwrite(msg.target_change,lms('value'),msg.arg_change),mark_dirty()
 	msg.imm_change=0
 }

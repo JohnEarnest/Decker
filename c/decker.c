@@ -1013,10 +1013,7 @@ void handle_widgets_rec(lv*x,pair offset){
 			if(wid.infield&&ev.md)wid.active=-1,field_exit();
 			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit();
 		}
-		if(button_is(w)){
-			int v=lb(ifield(w,"value")); button p=unpack_button(w);p.size=wp.size;
-			if(widget_button(w,p,v)&&p.style==button_check)iwrite(w,lmistr("value"),lmn(!v)),mark_dirty();
-		}
+		if(button_is(w)){button p=unpack_button(w);p.size=wp.size;widget_button(w,p,lb(ifield(w,"value")));}
 		if(slider_is(w)){slider p=unpack_slider(w);p.size=wp.size,widget_slider(w,p);}
 		if(canvas_is(w)){lv* v=container_image(w,0);canvas p=unpack_canvas(w);p.size=wp.size;widget_canvas(w,p,v);}
 		if(grid_is(w)){grid_val v={0};grid p=unpack_grid(w,&v);p.size=wp.size;widget_grid(w,p,&v);if(wid.gt==w)wid.gv_slot=v,wid.gv=&wid.gv_slot;}
@@ -1043,6 +1040,7 @@ void handle_widgets(lv*x,pair offset){
 	if(msg.request_hot)msg.target_hot=msg.request_hot;
 	if(ev.mu)msg.target_hot=NULL;
 	msg.request_hot=NULL;
+	if(button_is(msg.target_click)&&matchr(lmistr("check"),ifield(msg.target_click,"style")))iwrite(msg.target_click,lmistr("value"),l_not(ifield(msg.target_click,"value"))),mark_dirty();
 	if(slider_is(msg.target_change))iwrite(msg.target_change,lmistr("value"),msg.arg_change),mark_dirty();
 	msg.imm_change=0;
 }
