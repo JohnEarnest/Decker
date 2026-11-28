@@ -63,7 +63,7 @@ typedef struct {
 	int pending_loop;
 	int pending_quit;
 	lv* target_hot, *request_hot;
-	lv* target_click;    pair arg_click;
+	lv* target_click;    pair arg_click; int imm_click;
 	lv* target_drag;     pair arg_drag, lastdrag;
 	lv* target_release;  pair arg_release;
 	lv* target_order;    lv*  arg_order;
@@ -552,7 +552,7 @@ int widget_button(lv*target,button x,int value){
 		draw_text_align(inset(b,3),x.text,x.font,fcol,align_center,!so?0: fcol==1?32:1);
 		if(cl&&x.show!=show_transparent)draw_invert(pal,ar);
 	}
-	if(target&&cr&&(cs||shh||ishot()||(ev.mu&&ev.md)))msg.target_click=target;
+	if(target&&cr&&(cs||shh||ishot()||(ev.mu&&ev.md)))msg.target_click=target,msg.imm_click=cs||shh;
 	if(!x.locked&&in_widgets())wid.count++;
 	return cr;
 }
@@ -1004,11 +1004,11 @@ void handle_widgets_rec(lv*x,pair offset){
 		lv*p=ifield(w,"parent");rect csz=wp.size;if(contraption_is(p))csz=box_intersect(csz,unpack_widget(p).size);
 		if(over(csz)&&wp.show!=show_none){ // cancel cursors, picking, and events for widgets that are covered by another widget
 			uicursor=cursor_default;if(ev.md)msg.request_hot=NULL;
-			if(button_is(msg.target_click )&&msg.target_hot!=msg.target_click)msg.target_click=NULL;
-			if(field_is (msg.target_link  )&&msg.target_hot!=msg.target_link )msg.target_link =NULL;
-			if(grid_is  (msg.target_link  )&&msg.target_hot!=msg.target_link )msg.target_link =NULL;
-			if(grid_is  (msg.target_order )&&msg.target_hot!=msg.target_order)msg.target_order=NULL;
-			if(grid_is  (msg.target_click )&&msg.target_hot!=msg.target_click)msg.target_click=NULL;
+			if(button_is(msg.target_click )&&msg.target_hot!=msg.target_click &&!msg.imm_click )msg.target_click =NULL;
+			if(field_is (msg.target_link  )&&msg.target_hot!=msg.target_link                   )msg.target_link  =NULL;
+			if(grid_is  (msg.target_link  )&&msg.target_hot!=msg.target_link                   )msg.target_link  =NULL;
+			if(grid_is  (msg.target_order )&&msg.target_hot!=msg.target_order                  )msg.target_order =NULL;
+			if(grid_is  (msg.target_click )&&msg.target_hot!=msg.target_click                  )msg.target_click =NULL;
 			if(slider_is(msg.target_change)&&msg.target_hot!=msg.target_change&&!msg.imm_change)msg.target_change=NULL;
 			if(wid.infield&&ev.md)wid.active=-1,field_exit();
 			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit();
@@ -1042,6 +1042,7 @@ void handle_widgets(lv*x,pair offset){
 	msg.request_hot=NULL;
 	if(button_is(msg.target_click)&&matchr(lmistr("check"),ifield(msg.target_click,"style")))iwrite(msg.target_click,lmistr("value"),l_not(ifield(msg.target_click,"value"))),mark_dirty();
 	if(slider_is(msg.target_change))iwrite(msg.target_change,lmistr("value"),msg.arg_change),mark_dirty();
+	msg.imm_click=0;
 	msg.imm_change=0;
 }
 

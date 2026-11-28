@@ -516,7 +516,7 @@ keycaps_enter=_=>{if(!enable_touch||kc.on)return;keycaps_force_enter()}
 let msg={ // interpreter event messages
 	pending_halt:0,pending_view:0,pending_loop:0,next_view:0,overshoot:0,target_hot:null,request_hot:null,
 	target_click:null,target_drag:null,target_release:null,target_order:null,target_run:null,target_link:null,target_ccell:null,target_change:null,target_navigate:null,
-	arg_click:rect(),arg_drag:rect(),lastdrag:rect(),arg_release:rect(),arg_order:null,arg_run:null,arg_link:null,arg_ccell:null,arg_change:null,imm_change:0,arg_navigate:null,
+	arg_click:rect(),imm_click:0,arg_drag:rect(),lastdrag:rect(),arg_release:rect(),arg_order:null,arg_run:null,arg_link:null,arg_ccell:null,arg_change:null,imm_change:0,arg_navigate:null,
 }
 ishot=target=>target?target==msg.target_hot:1
 let li={hist:[],vars:new Map(),scroll:0} // listener state
@@ -687,7 +687,7 @@ widget_button=(target,x,value,func)=>{
 		if(cl)draw_rect(to,fcol);draw_text_fit(to,x.text,font,cl?bcol:fcol);if(sel)draw_box(rect(to.x-2,to.y-1,to.w+2,to.h+2),0,13)
 	}
 	if(x.style=='invisible'){draw_text_align(inset(b,3),x.text,font,fcol,ALIGN.center,!so?0: fcol==1?32:1);if(cl&&x.show!='transparent')draw_invert(pal,ar)}
-	if(target&&cr&&(cs||shh||ishot(target)||(ev.mu&&ev.md)))msg.target_click=target
+	if(target&&cr&&(cs||shh||ishot(target)||(ev.mu&&ev.md)))msg.target_click=target,msg.imm_click=cs||shh
 	if(!x.locked&&in_widgets())wid.count++
 	return cr
 }
@@ -1141,11 +1141,11 @@ handle_widgets_rec=(x,offset)=>{
 		const p=ifield(w,'parent');let csz=wp.size;if(contraption_is(p))csz=rclip(csz,unpack_widget(p).size)
 		if(over(csz)&&wp.show!='none'){ // cancel cursors, picking, and events for widgets that are covered by another widget
 			uicursor=0;if(ev.md)msg.request_hot=null
-			if(button_is(msg.target_click )&&msg.target_hot!=msg.target_click)msg.target_click=null
-			if(field_is (msg.target_link  )&&msg.target_hot!=msg.target_link )msg.target_link =null
-			if(grid_is  (msg.target_link  )&&msg.target_hot!=msg.target_link )msg.target_link =null
-			if(grid_is  (msg.target_order )&&msg.target_hot!=msg.target_order)msg.target_order=null
-			if(grid_is  (msg.target_click )&&msg.target_hot!=msg.target_click)msg.target_click=null
+			if(button_is(msg.target_click )&&msg.target_hot!=msg.target_click &&!msg.imm_click )msg.target_click =null
+			if(field_is (msg.target_link  )&&msg.target_hot!=msg.target_link                   )msg.target_link  =null
+			if(grid_is  (msg.target_link  )&&msg.target_hot!=msg.target_link                   )msg.target_link  =null
+			if(grid_is  (msg.target_order )&&msg.target_hot!=msg.target_order                  )msg.target_order =null
+			if(grid_is  (msg.target_click )&&msg.target_hot!=msg.target_click                  )msg.target_click =null
 			if(slider_is(msg.target_change)&&msg.target_hot!=msg.target_change&&!msg.imm_change)msg.target_change=null
 			if(wid.infield&&ev.md)wid.active=-1,field_exit()
 			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit()
@@ -1169,6 +1169,7 @@ handle_widgets=(x,offset)=>{
 	msg.request_hot=null
 	if(button_is(msg.target_click)&&'check'==ls(ifield(msg.target_click,'style')))iwrite(msg.target_click,lms('value'),monad['!'](ifield(msg.target_click,'value'))),mark_dirty()
 	if(slider_is(msg.target_change))iwrite(msg.target_change,lms('value'),msg.arg_change),mark_dirty()
+	msg.imm_click=0
 	msg.imm_change=0
 }
 
