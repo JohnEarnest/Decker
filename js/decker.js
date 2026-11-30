@@ -514,7 +514,7 @@ keycaps_force_enter=_=>{kc.shift=0,kc.lock=0,kc.alt=0,kc.comb=0,kc.on=1,ev.mu=ev
 keycaps_enter=_=>{if(!enable_touch||kc.on)return;keycaps_force_enter()}
 
 let msg={ // interpreter event messages
-	pending_halt:0,pending_view:0,pending_loop:0,next_view:0,overshoot:0,target_hot:null,request_hot:null,target_scroll:null,arg_scroll:0,
+	pending_halt:0,pending_view:0,pending_loop:0,next_view:0,overshoot:0,target_hot:null,request_hot:null,target_scroll:null,arg_scroll:0,target_pick:null,arg_pick:rect(),
 	target_click:null,target_drag:null,target_release:null,target_order:null,target_run:null,target_link:null,target_ccell:null,target_change:null,target_navigate:null,
 	arg_click:rect(),imm_click:0,arg_drag:rect(),lastdrag:rect(),arg_release:rect(),arg_order:null,arg_run:null,arg_link:null,arg_ccell:null,arg_change:null,imm_change:0,arg_navigate:null,
 }
@@ -783,18 +783,19 @@ widget_grid=(target,x,value)=>{
 	const fnt=x.font?x.font:FONT_MONO, or=value.row, oc=value.col, files=x.headers==2, headers=files||x.size.h<=hsize?0:x.headers
 	const tk=tab_cols(value.table), nc=tk.length, rh=font_h(fnt)+(x.lines?5:3), _bg=tk.indexOf('_bg'), _fg=tk.indexOf('_fg'), _hideby=tk.indexOf('_hideby')
 	const p=grid_pv(target), nr=p.pv?p.pv.length: tab_rowcount(value.table)
-	if(target)value.scroll=ln(ifield(target,'scroll'));const os=value.scroll
+	if(target)value.scroll=ln(ifield(target,'scroll'))
 	const grid_cell_at=(col,row)=>tab_cell(value.table,col,p.permuted_row(row))
 
 	const fcol=!in_layer()?13:x.show=='invert'?32:1, bcol=x.show=='invert'?1:32, b=x.size, pal=deck.patterns.pal.pix
-	let sel=in_layer()&&wid.active==wid.count
+	let sel=in_layer()&&wid.active==wid.count;const osel=sel
 	if(in_layer()&&dover(b)&&(ev.md||ev.mu||ev.drag)){if(!sel&&wid.gv)grid_exit(); if(ev.md)wid.active=wid.count,sel=1}
 	if(sel&&in_layer()&&!over(b)&&ev.md)sel=0,wid.active=-1,grid_exit()
 	if(sel){if(wid.fv)field_exit();wid.ingrid=1,wid.g=x,wid.gv=value,wid.gt=target}; if(x.show!='transparent')draw_rect(b,bcol)
-	const bh=rect(b.x,b.y,b.w,headers?font_h(hfnt)+5:0), nrd=0|min(nr,((b.h-bh.h+1)/rh)), scrollmax=nr-nrd
+	const bh=rect(b.x,b.y,b.w,headers?font_h(hfnt)+5:0), nrd=0|min(nr,((b.h-bh.h+1)/rh)), scrollmax=nr-nrd, os=clamp(0,value.scroll,scrollmax)
+	if(target&&os!=value.scroll)iwrite(target,lms('scroll'),lmn(os))
 	const sbar=scrollbar(rect(b.x,b.y+(headers?bh.h-1:0),b.w,b.h-(headers?bh.h-1:0)),scrollmax,1,nrd,os,showscroll,x.show=='invert',ishot(target))
 	const bb=sbar.size; value.scroll=sbar.scroll
-	draw_box(x.lines?b:rect(b.x,bb.y,b.w,b.h-(bb.y-b.y)),0,sel?13:fcol)
+	draw_box(x.lines?b:rect(b.x,bb.y,b.w,b.h-(bb.y-b.y)),0,osel?13:fcol)
 	if(ev.md&&in_layer()&&dover(b)&&target)msg.request_hot=target
 
 	const cw=[];for(let z=0;z<nc;z++)cw.push(z>=x.widths.length?-1:x.widths[z])
@@ -814,8 +815,8 @@ widget_grid=(target,x,value)=>{
 		}
 		const ra=in_layer()&&over(bb)&&over(rowb(y));let cbox=rect()
 		if(ra&&x.bycell){for(let z=0;z<nc;z++){const cell=rect(z,y);if(over(grid_cell(cell)))hcol=z,cbox=grid_hcell(cell)}}
-		if(ra&&(ev.md||ev.drag)){rsel=1,hrow=y+os,draw_rect(x.bycell?cbox:rowh(y),fcol)}
-		if(ra&&ev.mu)clicked=1,value.row=p.permuted_row(y+os),value.col=hcol
+		if(ra&&(ev.md||ev.drag)&&ishot(target)){rsel=1,hrow=y+os,draw_rect(x.bycell?cbox:rowh(y),fcol)}
+		if(ra&&ev.mu&&(ishot(target)||ev.md))clicked=1,value.row=p.permuted_row(y+os),value.col=hcol
 		if(ra&&!ev.drag)uicursor=cursor.point
 	}const rr=p.display_row(value.row)-os;
 	if(!rsel&&rr>=0&&rr<nrd&&(x.bycell?value.col>=0&&value.col<nc:1)){
@@ -879,8 +880,7 @@ widget_grid=(target,x,value)=>{
 		}
 	}
 	if(target&&os!=value.scroll)msg.target_scroll=target,msg.arg_scroll=value.scroll
-	if(target&&or!=value.row)iwrite(target,lms('row'),lmn(value.row)),mark_dirty()
-	if(target&&oc!=value.col)iwrite(target,lms('col'),lmn(value.col)),mark_dirty()
+	if(target&&(or!=value.row||oc!=value.col))msg.target_pick=target,msg.arg_pick=rect(value.col,value.row)
 	if(target&&clicked)msg.target_click=target,msg.arg_click=rect(0,value.row)
 	if(in_widgets())wid.count++
 	return files?((clicked&&ev.dclick)||(sel&&ev.action)): clicked
@@ -931,7 +931,7 @@ grid_keys=(code,shift)=>{
 	if(!m)return;if(ms.type=='prototype_attrs')ms.text.table=ms.name.table=null
 	wid.gv.row=r=max(0,min(r,npr-1)),wid.gv.col=c=max(0,min(c,nc-1));if(wid.gt){
 		iwrite(wid.gt,lms('row'),lmn(r)),iwrite(wid.gt,lms('col'),lmn(c)),mark_dirty()
-		msg.target_click=wid.gt,msg.arg_click=rect(0,r)
+		msg.target_click=wid.gt,msg.arg_click=rect(0,r),msg.imm_click=1
 	}
 	const os=wid.gv.scroll,rs=p.display_row(r);if(rs-os<0)wid.gv.scroll=rs;if(rs-os>=nrd)wid.gv.scroll=rs-(nrd-1)
 	if(wid.gt&&os!=wid.gv.scroll)iwrite(wid.gt,lms('scroll'),lmn(wid.gv.scroll)),mark_dirty()
@@ -962,13 +962,15 @@ widget_field=(target,x,value)=>{
 	if(x.show=='none')return; if(x.size.h<=50||x.size.w<16)x.scrollbar=0
 	const l=!in_layer(), fnt=x.font?x.font: x.style=='code'?FONT_MONO: FONT_BODY, b=x.size, pal=deck.patterns.pal.pix
 	const fcol=(l&&!x.locked)?13:x.show=='invert'?32:1, bcol=x.show=='invert'?x.pattern:32
-	if(target)value.scroll=ln(ifield(target,'scroll'));const os=value.scroll
+	if(target)value.scroll=ln(ifield(target,'scroll'))
 	const tfcol=(l&&!x.locked&&x.pattern==1)?13:x.show=='invert'?32:x.pattern
 	if(x.show!='transparent')draw_rect(rclip(b,frame.clip),bcol); if(x.border)draw_box(b,0,fcol)
 	let bi=inset(b,2);if(x.scrollbar)bi.w-=ARROWS[0].size.x+3
 	if(!l&&!x.locked&&over(bi)&&(ev.drag?dover(bi):1))uicursor=cursor.ibeam
 	const layout=layout_richtext(deck,value.table,fnt,x.align,bi.w), last=layout_last(layout,fnt), eol=last.char!='\n'?0: last.pos.h
-	const sbar=scrollbar(b,max(0,(last.pos.y+last.pos.h+eol)-bi.h),10,bi.h,os,x.scrollbar,x.show=='invert',ishot(target));value.scroll=sbar.scroll
+	const scrollmax=max(0,(last.pos.y+last.pos.h+eol)-bi.h), os=clamp(0,value.scroll,scrollmax)
+	if(target&&os!=value.scroll)iwrite(target,lms('scroll'),lmn(os))
+	const sbar=scrollbar(b,scrollmax,10,bi.h,os,x.scrollbar,x.show=='invert',ishot(target));value.scroll=sbar.scroll
 	let sel=!x.locked&&!l&&wid.active==wid.count
 	if(ev.md&&!l&&dover(b)&&target)msg.request_hot=target
 	// find active link (if any)
@@ -1139,7 +1141,7 @@ widget_attributes=b=>{
 }
 handle_widgets_rec=(x,offset)=>{
 	x.v.map(w=>{
-		const wp=unpack_widget(w);wp.size=radd(wp.size,offset)
+		const wp=unpack_widget(w),prev_request=msg.request_hot;wp.size=radd(wp.size,offset)
 		const p=ifield(w,'parent');let csz=wp.size;if(contraption_is(p))csz=rclip(csz,unpack_widget(p).size)
 		if(over(csz)&&wp.show!='none'){ // cancel cursors, picking, and events for widgets that are covered by another widget
 			uicursor=0;if(ev.md)msg.request_hot=null
@@ -1149,7 +1151,8 @@ handle_widgets_rec=(x,offset)=>{
 			if(grid_is  (msg.target_link  )&&msg.target_hot!=msg.target_link                   )msg.target_link  =null
 			if(grid_is  (msg.target_scroll)&&msg.target_hot!=msg.target_scroll                 )msg.target_scroll=null
 			if(grid_is  (msg.target_order )&&msg.target_hot!=msg.target_order                  )msg.target_order =null
-			if(grid_is  (msg.target_click )&&msg.target_hot!=msg.target_click                  )msg.target_click =null
+			if(grid_is  (msg.target_click )&&msg.target_hot!=msg.target_click &&!msg.imm_click )msg.target_click =null
+			if(grid_is  (msg.target_pick  )&&msg.target_hot!=msg.target_pick                   )msg.target_pick  =null
 			if(slider_is(msg.target_change)&&msg.target_hot!=msg.target_change&&!msg.imm_change)msg.target_change=null
 			if(wid.infield&&ev.md)wid.active=-1,field_exit()
 			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit()
@@ -1163,6 +1166,7 @@ handle_widgets_rec=(x,offset)=>{
 			else{const p=unpack_field(w),v=unpack_field_value(w);p.size=wp.size;widget_field(w,p,v);if(wid.ft==w)wid.fv=v}
 		}
 		if(contraption_is(w))widget_contraption(w)
+		if(!over(csz)&&msg.request_hot==w)msg.request_hot=prev_request
 	})
 }
 handle_widgets=(x,offset)=>{
@@ -1175,7 +1179,9 @@ handle_widgets=(x,offset)=>{
 	if(slider_is(msg.target_change))iwrite(msg.target_change,lms('value'),msg.arg_change),mark_dirty()
 	if(field_is(msg.target_scroll))iwrite(msg.target_scroll,lms('scroll'),lmn(msg.arg_scroll)),mark_dirty()
 	if(grid_is (msg.target_scroll))iwrite(msg.target_scroll,lms('scroll'),lmn(msg.arg_scroll)),mark_dirty()
+	if(grid_is (msg.target_pick))iwrite(msg.target_pick,lms('col'),lmn(msg.arg_pick.x)),iwrite(msg.target_pick,lms('row'),lmn(msg.arg_pick.y)),mark_dirty()
 	msg.target_scroll=null
+	msg.target_pick=null
 	msg.imm_click=0
 	msg.imm_change=0
 }
