@@ -856,7 +856,7 @@ widget_grid=(target,x,value)=>{
 			}
 			else{('fcCihH'.indexOf(x.format[z])>=0?draw_textr:draw_text_fit)(rect(hs.x+1,bb.y+rh*y,hs.w-2,rh),cf,fnt,ccol)} // right-align numeric
 			frame.clip=oc
-			if(!x.locked&&sel&& ((ev.dclick&&over(cell)&&ishot(target)) || (ev.action&&x.bycell&&z==value.col&&y+os==p.display_row(value.row)))){
+			if(!x.locked&&sel&& ((ev.dclick&&over(cell)&&(ishot()||(ev.md&&ev.mu))) || (ev.action&&x.bycell&&z==value.col&&y+os==p.display_row(value.row)))){
 				const f=x.format[z]||'s', tc=rect(z,y+os), tpc=rect(tc.x,p.permuted_row(tc.y))
 				if     (f=='I'||f=='L'||f=='T'){} // no editing allowed
 				else if(f=='B'||f=='b'){grid_edit_cell(tpc,lms(0+(!lb(v))))} // toggle
@@ -1154,6 +1154,7 @@ handle_widgets_rec=(x,offset)=>{
 			if(grid_is  (msg.target_order )&&msg.target_hot!=msg.target_order                  )msg.target_order =null
 			if(grid_is  (msg.target_click )&&msg.target_hot!=msg.target_click &&!msg.imm_click )msg.target_click =null
 			if(grid_is  (msg.target_pick  )&&msg.target_hot!=msg.target_pick                   )msg.target_pick  =null
+			if(grid_is  (msg.target_ccell )&&msg.target_hot!=msg.target_ccell                  )msg.target_ccell =null
 			if(slider_is(msg.target_change)&&msg.target_hot!=msg.target_change&&!msg.imm_change)msg.target_change=null
 			if(canvas_is(msg.target_click )&&msg.target_hot!=msg.target_click&&lb(ifield(msg.target_click,'draggable')))msg.target_click=null,ob.sel=[]
 			if(wid.infield&&ev.md)wid.active=-1,field_exit()

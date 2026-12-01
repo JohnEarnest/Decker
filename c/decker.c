@@ -737,7 +737,7 @@ int widget_grid(lv*target,grid x,grid_val*value){
 				if(z<fk&&strchr("fcCihH",x.format[z])){draw_textr(r,cf.sv,fnt,ccol);}else{draw_text_fit(r,cf.sv,fnt,ccol);}
 			}
 			frame.clip=oc;
-			if(!x.locked&&sel&& ((ev.dclick&&over(cell)&&ishot()) || (ev.action&&x.bycell&&z==value->col&&y+os==display_row(value->row)))){
+			if(!x.locked&&sel&& ((ev.dclick&&over(cell)&&(ishot()||(ev.md&&ev.mu))) || (ev.action&&x.bycell&&z==value->col&&y+os==display_row(value->row)))){
 				char f=z<fk?x.format[z]:'s';pair tc=(pair){z,y+os},tpc=(pair){tc.x,permuted_row(tc.y)};
 				if     (f=='I'||f=='L'||f=='T'){} // no editing allowed
 				else if(f=='B'||f=='b'){grid_edit_cell(tpc,ls(lmn(!lb(v))));} // toggle
@@ -1021,6 +1021,7 @@ void handle_widgets_rec(lv*x,pair offset){
 			if(grid_is  (msg.target_order )&&msg.target_hot!=msg.target_order                  )msg.target_order =NULL;
 			if(grid_is  (msg.target_click )&&msg.target_hot!=msg.target_click &&!msg.imm_click )msg.target_click =NULL;
 			if(grid_is  (msg.target_pick  )&&msg.target_hot!=msg.target_pick                   )msg.target_pick  =NULL;
+			if(grid_is  (msg.target_ccell )&&msg.target_hot!=msg.target_ccell                  )msg.target_ccell =NULL;
 			if(slider_is(msg.target_change)&&msg.target_hot!=msg.target_change&&!msg.imm_change)msg.target_change=NULL;
 			if(canvas_is(msg.target_click )&&msg.target_hot!=msg.target_click&&lb(ifield(msg.target_click,"draggable")))msg.target_click=NULL,ob.sel->c=0;
 			if(wid.infield&&ev.md)wid.active=-1,field_exit();
