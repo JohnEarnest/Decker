@@ -629,6 +629,7 @@ void widget_canvas(lv*target,canvas x,lv*image){
 	if(!target||!in_layer())return;
 	if(x.draggable){
 		int sel=ob.sel->c&&ob.sel->lv[0]==target;
+		if(ev.md&&over(b))msg.request_hot=target;
 		if     (ev.md&&dover(b))msg.target_click  =target,msg.arg_click  =(pair){b.x,b.y},ob.sel=l_list(target),ob.prev=(pair){ev.pos.x-b.x,ev.pos.y-b.y};
 		else if(ev.mu     &&sel)msg.target_release=target,msg.arg_release=(pair){ev.dpos.x-ob.prev.x,ev.dpos.y-ob.prev.y},ob.sel->c=0;
 		else if(ev.drag   &&sel)msg.target_drag   =target,msg.arg_drag   =(pair){ev.dpos.x-ob.prev.x,ev.dpos.y-ob.prev.y};
@@ -1009,7 +1010,7 @@ void handle_widgets_rec(lv*x,pair offset){
 	EACH(z,x){
 		lv*w=x->lv[z];widget wp=unpack_widget(w);wp.size=rect_add(wp.size,offset);
 		lv*prev_request=msg.request_hot;
-		lv*p=ifield(w,"parent");rect csz=wp.size;if(contraption_is(p))csz=box_intersect(csz,unpack_widget(p).size);
+		lv*p=ifield(w,"parent");rect csz=wp.size;if(contraption_is(p))csz=box_intersect(csz,rect_pair(offset,getpair(ifield(p,"size"))));
 		if(over(csz)&&wp.show!=show_none){ // cancel cursors, picking, and events for widgets that are covered by another widget
 			uicursor=cursor_default;if(ev.md)msg.request_hot=NULL;
 			if(button_is(msg.target_click )&&msg.target_hot!=msg.target_click &&!msg.imm_click )msg.target_click =NULL;
@@ -1021,6 +1022,7 @@ void handle_widgets_rec(lv*x,pair offset){
 			if(grid_is  (msg.target_click )&&msg.target_hot!=msg.target_click &&!msg.imm_click )msg.target_click =NULL;
 			if(grid_is  (msg.target_pick  )&&msg.target_hot!=msg.target_pick                   )msg.target_pick  =NULL;
 			if(slider_is(msg.target_change)&&msg.target_hot!=msg.target_change&&!msg.imm_change)msg.target_change=NULL;
+			if(canvas_is(msg.target_click )&&msg.target_hot!=msg.target_click&&lb(ifield(msg.target_click,"draggable")))msg.target_click=NULL,ob.sel->c=0;
 			if(wid.infield&&ev.md)wid.active=-1,field_exit();
 			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit();
 		}

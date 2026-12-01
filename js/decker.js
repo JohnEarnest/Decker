@@ -763,6 +763,7 @@ widget_canvas=(target,x,image)=>{
 	if(!target||!in_layer())return
 	if(x.draggable){
 		const sel=ob.sel.length&&ob.sel[0]==target
+		if(ev.md&&over(b))msg.request_hot=target
 		if     (ev.md&&dover(b))msg.target_click  =target,msg.arg_click  =rect(b.x,b.y),ob.sel=[target],ob.prev=rint(rsub(ev.pos,b))
 		else if(ev.mu     &&sel)msg.target_release=target,msg.arg_release=rsub(ev.dpos,ob.prev),ob.sel=[]
 		else if(ev.drag   &&sel)msg.target_drag   =target,msg.arg_drag   =rsub(ev.dpos,ob.prev)
@@ -1142,7 +1143,7 @@ widget_attributes=b=>{
 handle_widgets_rec=(x,offset)=>{
 	x.v.map(w=>{
 		const wp=unpack_widget(w),prev_request=msg.request_hot;wp.size=radd(wp.size,offset)
-		const p=ifield(w,'parent');let csz=wp.size;if(contraption_is(p))csz=rclip(csz,unpack_widget(p).size)
+		const p=ifield(w,'parent');let csz=wp.size;if(contraption_is(p))csz=rclip(csz,rpair(offset,getpair(ifield(p,'size'))))
 		if(over(csz)&&wp.show!='none'){ // cancel cursors, picking, and events for widgets that are covered by another widget
 			uicursor=0;if(ev.md)msg.request_hot=null
 			if(button_is(msg.target_click )&&msg.target_hot!=msg.target_click &&!msg.imm_click )msg.target_click =null
@@ -1154,6 +1155,7 @@ handle_widgets_rec=(x,offset)=>{
 			if(grid_is  (msg.target_click )&&msg.target_hot!=msg.target_click &&!msg.imm_click )msg.target_click =null
 			if(grid_is  (msg.target_pick  )&&msg.target_hot!=msg.target_pick                   )msg.target_pick  =null
 			if(slider_is(msg.target_change)&&msg.target_hot!=msg.target_change&&!msg.imm_change)msg.target_change=null
+			if(canvas_is(msg.target_click )&&msg.target_hot!=msg.target_click&&lb(ifield(msg.target_click,'draggable')))msg.target_click=null,ob.sel=[]
 			if(wid.infield&&ev.md)wid.active=-1,field_exit()
 			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit()
 		}
