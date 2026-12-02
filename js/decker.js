@@ -769,7 +769,8 @@ widget_canvas=(target,x,image)=>{
 		else if(ev.drag   &&sel)msg.target_drag   =target,msg.arg_drag   =rsub(ev.dpos,ob.prev)
 	}else{
 		const p=rint(rect((ev.pos.x-b.x)/x.scale,(ev.pos.y-b.y)/x.scale)), dp=p.x!=msg.lastdrag.x||p.y!=msg.lastdrag.y, im=over(b), ih=ishot(target)
-		if     (ev.md  &&    im    )msg.target_click  =target,msg.arg_click  =p,msg.lastdrag=p,msg.request_hot=target
+		if     (ev.md&&ev.mu&&im   )msg.target_click=msg.target_release=target, msg.arg_click=msg.arg_release=p
+		else if(ev.md  &&     im   )msg.target_click  =target,msg.arg_click  =p,msg.lastdrag=p,msg.request_hot=target
 		else if(ev.mu  &&ih        )msg.target_release=target,msg.arg_release=p
 		else if(ev.drag&&ih&&im&&dp)msg.target_drag   =target,msg.arg_drag   =p,msg.lastdrag=p
 	}

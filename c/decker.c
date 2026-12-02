@@ -635,7 +635,8 @@ void widget_canvas(lv*target,canvas x,lv*image){
 		else if(ev.drag   &&sel)msg.target_drag   =target,msg.arg_drag   =(pair){ev.dpos.x-ob.prev.x,ev.dpos.y-ob.prev.y};
 	}else{
 		pair p={(ev.pos.x-b.x)/x.scale,(ev.pos.y-b.y)/x.scale}; int dp=!pair_same(p,msg.lastdrag), im=over(b), ih=ishot();
-		if     (ev.md  &&    im    )msg.target_click  =target,msg.arg_click  =p,msg.lastdrag=p,msg.request_hot=target;
+		if     (ev.md&&ev.mu&&im   )msg.target_click=msg.target_release=target, msg.arg_click=msg.arg_release=p;
+		else if(ev.md  &&     im   )msg.target_click  =target,msg.arg_click  =p,msg.lastdrag=p,msg.request_hot=target;
 		else if(ev.mu  &&ih        )msg.target_release=target,msg.arg_release=p;
 		else if(ev.drag&&ih&&im&&dp)msg.target_drag   =target,msg.arg_drag   =p,msg.lastdrag=p;
 	}
