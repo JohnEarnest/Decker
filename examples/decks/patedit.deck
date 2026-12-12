@@ -47,7 +47,7 @@ end
 {script:home.2}
 on click pos do
  me.pattern:!me[pos]
- edit[]
+ drag[pos]
 end
 
 on drag pos do

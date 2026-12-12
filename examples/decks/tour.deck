@@ -494,7 +494,8 @@ end
 
 {script:Canvases.1}
 on click pos do
- me.pattern:!me[pos] 
+ me.pattern:!me[pos]
+ drag[pos]
 end
 
 on release pos do

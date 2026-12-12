@@ -478,6 +478,7 @@ end
 {script:glyph.1}
 on click pos do
  me.pattern:!me[pos]
+ drag[pos]
 end
 
 on drag pos do
@@ -761,6 +762,7 @@ end
 {script:diacritics.2}
 on click pos do
  me.pattern:!me[pos]
+ drag[pos]
 end
 
 on drag pos do

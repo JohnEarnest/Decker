@@ -210,7 +210,7 @@ end
 {script:patternsinterface.1}
 on click pos do
  me.pattern:!me[pos]
- edit[]
+ drag[pos]
 end
 
 on drag pos do
