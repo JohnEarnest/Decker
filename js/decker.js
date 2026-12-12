@@ -764,7 +764,8 @@ widget_canvas=(target,x,image)=>{
 	if(x.draggable){
 		const sel=ob.sel.length&&ob.sel[0]==target
 		if(ev.md&&over(b))msg.request_hot=target
-		if     (ev.md&&dover(b))msg.target_click  =target,msg.arg_click  =rect(b.x,b.y),ob.sel=[target],ob.prev=rint(rsub(ev.pos,b))
+		if(ev.md&&ev.mu&&dover(b))msg.target_click=msg.target_release=target, msg.arg_click=msg.arg_release=rect(b.x,b.y)
+		else if(ev.md&&dover(b))msg.target_click  =target,msg.arg_click  =rect(b.x,b.y),ob.sel=[target],ob.prev=rint(rsub(ev.pos,b))
 		else if(ev.mu     &&sel)msg.target_release=target,msg.arg_release=rsub(ev.dpos,ob.prev),ob.sel=[]
 		else if(ev.drag   &&sel)msg.target_drag   =target,msg.arg_drag   =rsub(ev.dpos,ob.prev)
 	}else{
@@ -1157,7 +1158,7 @@ handle_widgets_rec=(x,offset)=>{
 			if(grid_is  (msg.target_pick  )&&msg.target_hot!=msg.target_pick                   )msg.target_pick  =null
 			if(grid_is  (msg.target_ccell )&&msg.target_hot!=msg.target_ccell                  )msg.target_ccell =null
 			if(slider_is(msg.target_change)&&msg.target_hot!=msg.target_change&&!msg.imm_change)msg.target_change=null
-			if(canvas_is(msg.target_click )&&msg.target_hot!=msg.target_click&&lb(ifield(msg.target_click,'draggable')))msg.target_click=null,ob.sel=[]
+			if(canvas_is(msg.target_click )&&msg.target_hot!=msg.target_click)msg.target_click=msg.target_release=null,ob.sel=[]
 			if(wid.infield&&ev.md)wid.active=-1,field_exit()
 			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit()
 		}
