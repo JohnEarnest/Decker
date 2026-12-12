@@ -820,15 +820,42 @@ i.encoded
 
 RText Interface
 ---------------
-Rich text is a series of "runs" of text, each with its own formatting. Runs may contain a hyperlink or even an inline image. The field widget, `alert[]`, and canvas drawing functions understand rich text in addition to plain strings.
+Rich text is a series of "runs" of text, each with its own formatting. Runs may contain a hyperlink or even an inline image. Rich text is supported in several places in Decker:
 
-Rich text is represented as a table with columns `text`, `font`, `arg`, and `pat`. The `text` column contains the text to draw for each run. The `font` column contains the name of the font for each run. If a `font` cell is not the name of a valid font, the run will use a default font instead. The `pat` column specifies the index of a [pattern](#patternsinterface) for drawing the run. If the `pat` column is missing or contains invalid indices, the run will use pattern `1` instead. The `arg` column determines how each run will be drawn:
+- The `.value` attribute of a [Field Widget](#fieldinterface) can store rich text.
+- Cells of a [Grid Widget](#gridinterface) with the `t` or `T` column format can display rich text.
+- The `canvas.text[]` function can draw rich text, optionally wrapping or justifying it within a bounding rectangle.
+- The `canvas.textsize[]` function can measure the dimensions of rich text, optionally wrapped within a specified width.
+- The `alert[]` [built-in function](#built-infunctions) can display rich text in alerts.
+- [Prototype](#prototypeinterface) attributes of type `"rich"` accept rich text.
+
+Rich text is represented as a _table_ with columns `text`, `font`, `arg`, and `pat`:
+
+- The `text` column contains the text to draw for each run.
+- The `font` column contains the name of the font for each run. If a `font` cell is not the name of a valid font, the run will use a default font instead.
+- The `pat` column specifies the index of a [pattern](#patternsinterface) for drawing the run. If the `pat` column is missing or contains invalid indices, the run will use pattern `1` instead.
+- The `arg` column determines how each run will be drawn.
+
+For each cell in `arg`,
 
 - if `arg` is an [image interface](#imageinterface), ignore the `text` and draw the image inline.
 - if `arg` is a non-zero-length string, the run is a hyperlink. Hyperlinks are clickable if the field is `locked`, and clicking them will produce a `link` event with the contents of the corresponding `arg`.
 - otherwise, the run is ordinary text.
 
-The _rtext_ interface contains a number of helper routines for building and manipulating rtext tables. It is available as a global constant named `rtext`.
+For example, a rich text table with a run in the `menu` font and a blue hyperlink:
+```lil
+# +-------------+--------+-------------------------+-----+
+# | text        | font   | arg                     | pat |
+# +-------------+--------+-------------------------+-----+
+# | "a simple " | ""     | ""                      | 1   |
+# | "example"   | "menu" | ""                      | 1   |
+# | " of "      | ""     | ""                      | 1   |
+# | "rich text" | ""     | "http://beyondloom.com" | 39  |
+# | "."         | ""     | ""                      | 1   |
+# +-------------+--------+-------------------------+-----+
+```
+
+The _rtext_ interface contains a number of helper routines for building and manipulating rtext tables. It is available as a global constant named `rtext`. As a convenience, all of the functions which take a `table` argument can also accept a plain Lil string, which will be treated as a single-row unstyled rich text table.
 
 | Name                            | Description                                                                       |
 | :------------------------------ | :-------------------------------------------------------------------------------- |
@@ -846,17 +873,38 @@ The _rtext_ interface contains a number of helper routines for building and mani
 | `rtext.find[table x i]`         | Find every instance in `table` of `x`. If `i`, ignore case.                       |
 | `rtext.cat[...x]`               | Concatenate rtext tables sequentially. Accepts any number of arguments.           |
 
-If the third argument to `rtext.string[table (x,y) f]` is truthy, it will preserve the `text` data associated with inline images; normally this text is stripped. Preserving this `text` data may be desirable to retain a correspondence between character positions in the converted string and character positions in the rtext table.
+If the third argument to `rtext.string[table (x,y) f]` is truthy, it will preserve the `text` data associated with inline images; normally this text is stripped. Preserving this `text` data may be desirable to retain a correspondence between character positions in the converted string and character positions in the rtext table. If no character positions are specified, extract the string contents of the entire table.
 
 Dictionary arguments to `rtext.cat[]` are promoted to tables, Image interfaces are turned into inline image spans, and any other arguments which are not already tables will be interpreted as strings and converted to text runs as by `rtext.make[x "" ""]`. Thus, with a single argument, `rtext.cat[]` can be used to _cast_ values to properly formed rtext tables. Sequential rows with matching `font`, `pat`, and (non-image) `arg` values will be coalesced together, and rows with empty `text` spans will be dropped.
 
 Note that `rtext.index[]` measures lines and columns from 0, and only treats newline characters (`\n`) as starting a new line. In practice, rich text may additionally be word-wrapped to fit a field or other region, so _logical_ lines supplied here do not necessarily correspond to _visible_ lines as drawn with word-wrap.
+```lil
+t:"line one\nline two\nline three"
+
+rtext.index[t (1,4)]
+# 13
+
+rtext.string[rtext.span[t (9,13)]]
+# "line"
+```
 
 The `rtext.replace[table x y i]` function expects `x` to be a key string or list of strings, which will be greedily matched against the text content of `table`. The argument `y` should be an rtext table or a list of such tables (or a string or list of strings). If more than one value is provided for both `x` and `y`, corresponding elements of `x` will be replaced with elements of `y`.
+```lil
+rtext.string[rtext.replace["Lily and Lilac" "Lil" "Python"]]
+# "Pythony and Pythonac"
+
+rtext.string[rtext.replace["Apples and Oranges" ("Orange","Apple") ("Pear","Durian")]]
+# "Durians and Pears"
+```
 
 The `rtext.find[table x i]` function expects `x` to be a key string or list of strings, which will be greedily matched against the text content of the `table` (which may also be provided as a string). The result will always be a list of pairs of `(x,y)` character positions, each representing the start and end a span that was matched, consistent with input for `rtext.span[]`.
+```lil
+rtext.find["Apples to apples, dust to dust." ("apple","dust")]
+# ((10,15),(18,22),(26,30))
 
-To measure the on-screen dimensions of an rtext, see `canvas.textsize[]`.
+rtext.find["Apples to apples, dust to dust." ("apple","dust") 1]
+# ((0,5),(10,15),(18,22),(26,30))
+```
 
 Here's a simple example of using the `rtext` module to construct a rich-text table of contents for a deck, where every line starts with a bullet point icon and contains a hyperlink to cards by name:
 ```lil
