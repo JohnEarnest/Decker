@@ -1161,6 +1161,7 @@ handle_widgets_rec=(x,offset)=>{
 			if(canvas_is(msg.target_click )&&msg.target_hot!=msg.target_click)msg.target_click=msg.target_release=null,ob.sel=[]
 			if(wid.infield&&ev.md)wid.active=-1,field_exit()
 			if(wid.ingrid &&ev.md)wid.active=-1,grid_exit()
+			if(ev.dclick&&wid.pending_grid_edit)wid.pending_grid_edit=0
 		}
 		if(button_is(w)){const p=unpack_button(w);p.size=wp.size;widget_button(w,p,lb(ifield(w,'value')))}
 		if(slider_is(w)){const p=unpack_slider(w);p.size=wp.size;widget_slider(w,p)}
@@ -1576,7 +1577,7 @@ modal_enter=type=>{
 }
 modal_exit=value=>{
 	wid=ms.old_wid
-	if(ms.type=='gridcell'&&value)grid_edit_cell(ms.cell,ms.pending_grid_cell_rich?rtext_cast(ms.text.table):rtext_string(ms.text.table))
+	if(ms.type=='gridcell'&&value&&wid.gt)grid_edit_cell(ms.cell,ms.pending_grid_cell_rich?rtext_cast(ms.text.table):rtext_string(ms.text.table)),msg.target_hot=wid.gt
 	if(ms.type=='card_props'){iwrite(ifield(deck,'card'),lms('name'),rtext_string(ms.name.table)),mark_dirty()}
 	if(ms.type=='grid_props'){
 		const t=table_decode(rtext_string(ms.form0.table),rtext_string(ms.text.table))
