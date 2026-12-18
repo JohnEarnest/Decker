@@ -19,7 +19,7 @@ li{margin:1em 0;}
 table{margin:0 .5em;border-collapse:collapse;border:1px solid #aaa;}
 td{padding:5px;}th{padding:10px;border-bottom:1px solid #aaa;background-color:Gainsboro;}
 td,th:not(:first-child){border-left:1px solid #aaa;}
-figure{display:block;text-align:center;}
+img{display:block;margin: 1em auto;}
 .TOC li{margin:0;}
 
 pre.lil{background:#272822;color:#f8f8f2;padding:.5em;border:1px;}
@@ -128,9 +128,10 @@ on tag key children do
   r.children:children
 end
 
-on imagetag id do
-  r:tag["image" ()]
-  r.attr.src:id
+on imagetag src alt do
+  r:tag["img" ()]
+  r.attr.src:src
+  r.attr.alt:alt
 end
 
 on atag id label do
@@ -159,10 +160,7 @@ on markdown_inline text do
       atag[tok[1] list tok[0]]
     elseif last tok:"![%s](%s)%n" parse head
       if 4<last tok
-        tag["figure"
-          (list imagetag[tok[1]]),
-          (list tag["figcaption" list tok[0]])
-        ]
+        imagetag[tok[1] tok[0]]
       else
         "!"
       end
@@ -299,7 +297,7 @@ on markdown text do
         i:i+1
         cc:cc,list tag["li" list atag[("#%s" format headers[i].attr.id) headers[i].children]]
       end
-      c:c,list tag["li" list atag[("#%s" format h.attr.id) h.children,if ()~cc () else list tag["ul" cc] end]]
+      c:c,list tag["li" (list atag[("#%s" format h.attr.id) h.children]),if ()~cc () else list tag["ul" cc] end]
       i:i+1
     end
     r[toc].children:c
@@ -319,7 +317,7 @@ if !0~args
   if (!src)|(!dst) error["usage: ./lildoc.lil INPUT.md OUTPUT.html"] exit[1] end
   file:read[src]
   if !count file error["unable to read %s!" src] exit[1] end
-  result:("<meta charset=\"utf-8\"/>\n<style>%s</style>\n" format styles),markdown[file]
+  result:("<!doctype html><meta charset=\"utf-8\"/>\n<style>%s</style>\n" format styles),markdown[file]
   r:write[dst result]
   if !r error["unable to write to %s!" dst] end
 end
