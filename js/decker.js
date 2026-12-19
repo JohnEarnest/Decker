@@ -2681,11 +2681,11 @@ bg_lasso_preview=_=>{
 }
 bg_tools=_=>{
 	const bg_cancel=_=>{bg_scratch(),dr.poly=[]}
-	const bg_draw_dim=_=>{let r=con_view_dim(),h=menu_height();if(!menus_hidden()&&r.y<=h){h=min(h,h-r.y),r.y+=h,r.h-=h}return r}
 	if     (!dr.fatbits&&ev.mu&&ev.alt){dr.fatbits=1,center_fatbits(ev.pos),bg_cancel();return}
 	else if( dr.fatbits&&ev.mu&&ev.alt){dr.fatbits=0,bg_cancel();return}if(ev.alt)return
 	if(ev.md)pointer.prev=ev.pos
-	if(!dover(bg_draw_dim()))ev.md=ev.mu=ev.drag=0
+	if(!menus_hidden()&&ev.odpos.y<menu_height())ev.md=ev.mu=ev.drag=0
+	if(!dover(con_view_dim())                   )ev.md=ev.mu=ev.drag=0
 	if(ev.mdown){dr.pattern=ln(iwrite(con_image(),lmpair(ev.pos)))} // pipette
 	if(dr.tool=='pencil'||dr.tool=='line'||dr.tool=='rect'||dr.tool=='fillrect'||dr.tool=='ellipse'||dr.tool=='fillellipse'){
 		let clear=0;if(!dr.scratch)bg_scratch()
