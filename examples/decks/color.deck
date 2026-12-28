@@ -269,7 +269,7 @@ sample:{"type":"canvas","size":[80,25],"pos":[144,94],"locked":1,"volatile":1,"s
 field2:{"type":"field","size":[96,15],"pos":[82,69],"locked":1,"border":0,"align":"center","value":"color index:"}
 field3:{"type":"field","size":[96,15],"pos":[82,132],"locked":1,"border":0,"align":"center","value":"hex notation:"}
 field4:{"type":"field","size":[96,15],"pos":[80,241],"locked":1,"border":0,"align":"center","value":"name:"}
-name:{"type":"field","size":[100,15],"pos":[80,263],"locked":1,"volatile":1,"style":"code","align":"center"}
+name:{"type":"field","size":[118,15],"pos":[70,263],"locked":1,"volatile":1,"style":"code","align":"center"}
 
 {script:patternscolors.0}
 on view do
