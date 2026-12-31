@@ -1105,6 +1105,7 @@ size:[100,100]
 resizable:1
 margin:[1,1,1,1]
 description:"A graphical drop-in replacement for checkboxes."
+version:1
 script:"toggleButton.0p"
 template:"on click do\n \nend"
 attributes:{"name":["value","images"],"label":["Value","Images"],"type":["bool","rich"]}
@@ -1115,7 +1116,7 @@ ims:{"type":"field","size":[100,20],"pos":[121,5],"show":"none","border":1,"valu
 
 {script:toggleButton.0p}
 on view do
- i:extract arg where arg..type="image" from ims.value
+ i:ims.images
  c.show:card.show
  c.clear[]
  if 1~count i
@@ -1128,11 +1129,6 @@ on view do
  end
 end
 
-on click do
- set_value[!get_value[]]
- card.event["click"]
-end
-
 on get_value do b.value end
 on set_value x do b.value:x view[] end
 on get_images do ims.value end
@@ -1141,7 +1137,8 @@ on set_images x do ims.value:x end
 
 {script:toggleButton.1p}
 on click do
- 
+ set_value[!get_value[]]
+ card.event["click"]
 end
 {end}
 
