@@ -3750,7 +3750,7 @@ void event_file(char*p){
 void sync(void){
 	pair disp=window_get_size();
 	pair size=buff_size(context.buffer);
-	int scale=noscale?1: MIN(disp.x/size.x,disp.y/size.y);
+	int scale=noscale?1: (disp.x==0||disp.y==0)?1: MIN(disp.x/size.x,disp.y/size.y);
 	ev.mu=ev.md=ev.click=ev.dclick=ev.tab=ev.action=ev.dir=ev.exit=ev.eval=ev.scroll=ev.rdown=ev.mdown=ev.rup=0;
 	if(ev.clicktime)ev.clicktime--;
 	if(ev.clicklast)ev.clicklast--;
